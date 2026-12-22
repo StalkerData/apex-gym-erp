@@ -1,0 +1,84 @@
+# ==========================================
+# SECRETOS, VARIABLES Y CERTIFICADOS (CRÍTICO)
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# ==========================================
+# BACKEND (Go / air / sqlc / pprof)
+# ==========================================
+backend/bin/
+backend/tmp/
+backend/api
+backend/main
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.out
+*.coverprofile
+*.prof
+*.pprof
+
+# ==========================================
+# FRONTEND (Svelte 5 / Vite / Node / Cloudflare)
+# ==========================================
+node_modules/
+frontend/.svelte-kit/
+frontend/build/
+frontend/dist/
+frontend/.vite/
+.wrangler/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# ==========================================
+# BASE DE DATOS, VOLÚMENES Y ARCHIVOS LOCALES
+# ==========================================
+pgdata/
+postgres-data/
+uploads/
+backups/
+*.sql.gz
+*.dump
+
+# ==========================================
+# PROXY (Pingap) Y PRUEBAS LOCALES / QA
+# ==========================================
+deploy/pingap/certs/
+deploy/pingap/acme/
+cookies.txt
+cookies*.txt
+zap_report.*
+trivy-report.*
+
+# ==========================================
+# HERRAMIENTAS IA / MCP / CACHÉS LOCALES
+# ==========================================
+.serena/
+.opencode/cache/
+
+# ==========================================
+# SISTEMA OPERATIVO Y EDITORES
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
