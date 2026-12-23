@@ -22,7 +22,7 @@ compatibility: opencode
    - Ejecuta en orden:
      ```bash
      make sqlc
-     go test -race ./...
-     golangci-lint run
+     make test-race
+     make lint
      ```
    - Corrige cualquier advertencia o carrera antes de marcar la tarea como completada.

@@ -79,6 +79,4 @@ Desktop.ini
 *.swo
 *~
 .idea/
-.vscode/*
-!.vscode/extensions.json
-
+.vscode/

@@ -29,7 +29,7 @@ Sistema ERP operativo y landing CMS dinámica para centros deportivos multidisci
 - Levantar entorno dev: `make up` | Apagar: `make down` | Reiniciar DB limpia: `make reset-db`
 - Regenerar código Go desde SQL: `make sqlc`
 - Pruebas Go (con detector de concurrencia): `make test-race` | Pruebas SQL: `make test-db`
-- Linters obligatorios antes de commit: `golangci-lint run` (en `backend/`) y `pnpm run check` (en `frontend/`)
+- Linters obligatorios antes de commit: `make lint` (corre dentro de Docker) y `pnpm --dir frontend check`
 
 ---
 
@@ -44,6 +44,7 @@ Sistema ERP operativo y landing CMS dinámica para centros deportivos multidisci
 5. **Idioma y Contratos:** Tablas SQL, endpoints (`/api/v1/...`) y campos JSON en **español** consistente con el esquema; paquetes/archivos técnicos de Go en estructura estándar (`handler.go`, `service.go`, `dto.go`).
 6. **Lo que NO existe en este proyecto (No inventar):** Sin carnets ni escáneres QR de asistencia, sin bots de WhatsApp, sin inscripción online anónima desde la Landing, sin carrito e-commerce en POS y sin generación automática de PDF en cada compra pequeña (PDF solo bajo demanda).
 7. **Commits:** Mensajes siempre en **español** siguiendo Conventional Commits (ej. `feat:`, `fix:`, `docs:`, `chore:`, `test:`).
+8. **Entorno Docker puro para Go**: Prohibido ejecutar comandos go, sqlc o golangci-lint directo en el host; usa siempre el Makefile que los corre dentro del contenedor.
 
 ---
 

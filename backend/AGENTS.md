@@ -44,6 +44,6 @@ Directrices técnicas exclusivas para el backend en Go (`apex-gym-erp`). Se comp
 - **Tests unitarios (*Table-Driven Tests*):** Obligatorios en `service_test.go` para reglas críticas (`dia_corte`, cálculo de nómina/prima Colombia, validación de jerarquía de roles, firmas Wompi).
 - **Tests de concurrencia:** Toda prueba sobre inventario/POS/caja debe ejecutarse y pasar con `go test -race ./...`.
 - **Checklist antes de terminar una Feature:**
-  1. `make sqlc` sin errores.
-  2. `go test -race ./...` pasando al 100%.
-  3. `golangci-lint run` con 0 advertencias.
+    1. `make sqlc` sin errores.
+    2. `make test-race` pasando al 100%.
+    3. `make lint` con 0 advertencias.
