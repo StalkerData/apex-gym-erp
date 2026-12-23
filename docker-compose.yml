@@ -1,0 +1,28 @@
+networks:
+  apex_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  backend_go_cache:
+  uploads_data:
+
+services:
+  postgres:
+    image: 18-alpine3.23
+    container_name: apex_postgres
+    environment:
+      POSTGRES_DB: apex_gym
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      TZ: America/Bogota
+    volumes:
+      - ./sql:/docker-entrypoint-initdb.d
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - apex_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d apex_gym"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

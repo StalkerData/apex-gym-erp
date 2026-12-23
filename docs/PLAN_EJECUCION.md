@@ -9,16 +9,16 @@
 ### [FEAT-00.1] Estructura Monorepo, `Makefile`, Docker Compose y Proxy Local
 **Descripción:** Define la estructura física del proyecto, las variantes de Docker Compose (desarrollo local vs. producción futura), los comandos estandarizados en `Makefile` y el enrutamiento base de Pingap en local.
 
-- [ ] **[Infra & Config]**
-  - [ ] Crear carpetas del monorepo (`/backend`, `/frontend`, `/sql`, `/deploy`) y `.env.example` (sin secretos reales).
-  - [ ] Crear `Makefile` con comandos estándar (`make up`, `make down`, `make reset-db`, `make sqlc`, `make test`, `make test-race`, `make test-db`).
-  - [ ] Configurar `docker-compose.yml` base con red privada y `TZ=America/Bogota` en todos los contenedores.
-  - [ ] Configurar `docker-compose.dev.yml` (puerto `5432` expuesto para DBeaver, Go con *hot-reload* `air`, **Mailpit** local para emails y volumen `/uploads` local).
-  - [ ] Dejar preparado `docker-compose.prod.yml` (puerto `5432` cerrado, Pingap único expuesto `80/443`, límites RAM/CPU, `restart: unless-stopped`).
-- [ ] **[Proxy - Pingap]**
-  - [ ] Crear `deploy/pingap/pingap.dev.toml` enrutando peticiones locales hacia `backend:8080` con timeouts base.
-- [ ] **[Test & QA]**
-  - [ ] Verificar con `make up` que los contenedores dev (Postgres, Mailpit, Pingap) arrancan sin errores de red ni zona horaria (`SELECT NOW()` muestra hora Colombia `UTC-5`).
+- [x] **[Infra & Config]**
+  - [x] Crear carpetas del monorepo (`/backend`, `/frontend`, `/sql`, `/deploy`) y `.env.example` (sin secretos reales).
+  - [x] Crear `Makefile` con comandos estándar (`make up`, `make down`, `make reset-db`, `make sqlc`, `make test`, `make test-race`, `make test-db`).
+  - [x] Configurar `docker-compose.yml` base con red privada y `TZ=America/Bogota` en todos los contenedores.
+  - [x] Configurar `docker-compose.dev.yml` (puerto `5432` expuesto para DBeaver, Go con *hot-reload* `air`, **Mailpit** local para emails y volumen `/uploads` local).
+  - [x] Dejar preparado `docker-compose.prod.yml` (puerto `5432` cerrado, Pingap único expuesto `80/443`, límites RAM/CPU, `restart: unless-stopped`).
+- [x] **[Proxy - Pingap]**
+  - [x] Crear `deploy/pingap/pingap.dev.toml` enrutando peticiones locales hacia `backend:8080` con timeouts base.
+- [x] **[Test & QA]**
+  - [x] Verificar con `make up` que los contenedores dev (Postgres, Mailpit, Pingap) arrancan sin errores de red ni zona horaria (`SELECT NOW()` muestra hora Colombia `UTC-5`).
 
 ### [FEAT-00.2] Plomería Base del Backend Go (`Chi`, `pgx`, `apperrors`, `slog` y Contexto SQL)
 **Descripción:** Construye el núcleo transversal del backend antes de crear módulos de negocio, estandarizando respuestas JSON, validación, logs, apagado seguro y paso de usuario hacia Postgres.

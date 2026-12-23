@@ -1,0 +1,19 @@
+FROM golang:1.26-alpine
+
+WORKDIR /app
+
+# Instalar dependencias del sistema necesarias para compilación y herramientas
+RUN apk add --no-cache git make curl bash build-base
+
+# Instalar Air para hot-reload
+RUN go install github.com/air-verse/air@latest
+
+# Instalar sqlc
+RUN go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
+
+# Instalar golangci-lint
+RUN curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v1.63.4
+
+EXPOSE 8080
+
+CMD ["air", "-c", ".air.toml"]

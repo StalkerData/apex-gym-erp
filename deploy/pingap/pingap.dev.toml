@@ -1,0 +1,12 @@
+[upstreams.backend]
+addrs = ["backend:8080"]
+
+[locations.api]
+upstream = "backend"
+path = "/"
+read_timeout = "30s"
+connect_timeout = "5s"
+
+[servers.dev]
+addr = "0.0.0.0:80"
+locations = ["api"]
