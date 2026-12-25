@@ -13,7 +13,7 @@ services:
       - "8080:8080"
     volumes:
       - ./backend:/app
-      - backend_go_cache:/go
+      - backend_go_cache:/go/pkg/mod
       - uploads_data:/app/uploads
     environment:
       - TZ=America/Bogota

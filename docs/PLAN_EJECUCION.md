@@ -23,15 +23,15 @@
 ### [FEAT-00.2] Plomería Base del Backend Go (`Chi`, `pgx`, `apperrors`, `slog` y Contexto SQL)
 **Descripción:** Construye el núcleo transversal del backend antes de crear módulos de negocio, estandarizando respuestas JSON, validación, logs, apagado seguro y paso de usuario hacia Postgres.
 
-- [ ] **[Backend - Monolito Modular Go]**
-  - [ ] Inicializar `go.mod`, archivo `sqlc.yaml` y configuración de entorno (`internal/config`).
-  - [ ] Configurar pool de PostgreSQL (`pgxpool`) y crear helper transaccional `WithTxAndAudit(ctx, userID)` que ejecute `SET LOCAL app.current_user_id` dentro de la transacción SQL.
-  - [ ] Crear paquete `internal/platform/httputil`: estructura unificada de respuestas/errores JSON (`apperrors` para mapear `400`, `401`, `403`, `404`, `409`, `422`) e integrarlo con `go-playground/validator/v10`.
-  - [ ] Configurar router **Chi** con middlewares base: `RequestID`, logger estructurado (`log/slog`), `Recoverer` y CORS estricto hacia origen local de Svelte.
-  - [ ] Implementar `GET /api/v1/health` (ping real a Postgres) y manejo de señales `SIGINT`/`SIGTERM` para *Graceful Shutdown*.
-- [ ] **[Test & QA]**
-  - [ ] Ejecutar `curl -i http://localhost:.../api/v1/health` pasando por Pingap y validar `200 OK` + cabecera `X-Request-Id`.
-  - [ ] Test unitario del helper `apperrors` verificando mapeo correcto de códigos HTTP.
+- [x] **[Backend - Monolito Modular Go]**
+  - [x] Inicializar `go.mod`, archivo `sqlc.yaml` y configuración de entorno (`internal/config`).
+  - [x] Configurar pool de PostgreSQL (`pgxpool`) y crear helper transaccional `WithTxAndAudit(ctx, userID)` que ejecute `SET LOCAL app.current_user_id` dentro de la transacción SQL.
+  - [x] Crear paquete `internal/platform/httputil`: estructura unificada de respuestas/errores JSON (`apperrors` para mapear `400`, `401`, `403`, `404`, `409`, `422`) e integrarlo con `go-playground/validator/v10`.
+  - [x] Configurar router **Chi** con middlewares base: `RequestID`, logger estructurado (`log/slog`), `Recoverer` y CORS estricto hacia origen local de Svelte.
+  - [x] Implementar `GET /api/v1/health` (ping real a Postgres) y manejo de señales `SIGINT`/`SIGTERM` para *Graceful Shutdown*.
+- [x] **[Test & QA]**
+  - [x] Ejecutar `curl -i http://localhost:.../api/v1/health` pasando por Pingap y validar `200 OK` + cabecera `X-Request-Id`.
+  - [x] Test unitario del helper `apperrors` verificando mapeo correcto de códigos HTTP.
 
 ### [FEAT-00.3] Cimientos Frontend Svelte 5, Design System UI y Routing SPA
 **Descripción:** Inicializa Svelte 5 + Tailwind 4 con la configuración estática para evitar errores 404 al recargar rutas, crea el cliente HTTP global y los componentes base reutilizables.

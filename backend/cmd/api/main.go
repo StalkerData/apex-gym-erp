@@ -1,0 +1,117 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+	_ "time/tzdata"
+
+	"github.com/go-chi/chi/v5"
+	chimw "github.com/go-chi/chi/v5/middleware"
+
+	"github.com/apex-gym-erp/backend/internal/config"
+	"github.com/apex-gym-erp/backend/internal/platform/database"
+	"github.com/apex-gym-erp/backend/internal/platform/httputil"
+	"github.com/apex-gym-erp/backend/internal/platform/middleware"
+)
+
+func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	}))
+
+	cfg, err := config.Load()
+	if err != nil {
+		logger.Error("error_cargando_configuracion", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
+
+	loc, err := time.LoadLocation(cfg.Timezone)
+	if err != nil {
+		loc = time.FixedZone("America/Bogota", -5*3600)
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := database.NewPool(ctx, cfg.DatabaseURL)
+	if err != nil {
+		logger.Error("error_conectando_postgres", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	r := chi.NewRouter()
+	r.Use(chimw.RequestID)
+	r.Use(middleware.RequestIDHeader)
+	r.Use(middleware.SlogLogger(logger))
+	r.Use(middleware.Recoverer(logger))
+	r.Use(middleware.CORS(cfg.CORSAllowedOrigins))
+
+	r.Route("/api/v1", func(r chi.Router) {
+		r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+			pingCtx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+			defer cancel()
+
+			if err := pool.Ping(pingCtx); err != nil {
+				logger.Error("health_check_postgres_error",
+					slog.String("error", err.Error()),
+					slog.String("request_id", chimw.GetReqID(r.Context())),
+				)
+				httputil.WriteError(w, r, httputil.ServiceUnavailable("Base de datos no disponible", err))
+				return
+			}
+
+			httputil.JSON(w, r, http.StatusOK, map[string]any{
+				"status":    "ok",
+				"database":  "up",
+				"timestamp": time.Now().In(loc).Format(time.RFC3339),
+			})
+		})
+	})
+
+	srv := &http.Server{
+		Addr:              ":" + cfg.Port,
+		Handler:           r,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		logger.Info("servidor_iniciado",
+			slog.String("port", cfg.Port),
+			slog.String("env", cfg.AppEnv),
+			slog.String("tz", loc.String()),
+		)
+		if serveErr := srv.ListenAndServe(); serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+			errCh <- serveErr
+		}
+		close(errCh)
+	}()
+
+	select {
+	case serveErr := <-errCh:
+		if serveErr != nil {
+			logger.Error("error_servidor_http", slog.String("error", serveErr.Error()))
+			os.Exit(1)
+		}
+	case <-ctx.Done():
+		logger.Info("apagado_iniciado", slog.String("signal", "SIGINT/SIGTERM"))
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		if shutdownErr := srv.Shutdown(shutdownCtx); shutdownErr != nil {
+			logger.Error("error_en_graceful_shutdown", slog.String("error", shutdownErr.Error()))
+			os.Exit(1)
+		}
+		logger.Info("servidor_detenido_correctamente")
+	}
+}

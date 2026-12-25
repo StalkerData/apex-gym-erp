@@ -8,11 +8,13 @@ RUN apk add --no-cache git make curl bash build-base
 # Instalar Air para hot-reload
 RUN go install github.com/air-verse/air@latest
 
-# Instalar sqlc
-RUN go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
+# Instalar sqlc binario precompilado
+RUN wget -O /tmp/sqlc.tar.gz https://github.com/sqlc-dev/sqlc/releases/download/v1.28.0/sqlc_1.28.0_linux_amd64.tar.gz && \
+    tar -xz -f /tmp/sqlc.tar.gz -C /usr/local/bin sqlc && \
+    rm /tmp/sqlc.tar.gz
 
-# Instalar golangci-lint
-RUN curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v1.63.4
+# Compilar golangci-lint directamente con Go 1.26 para que reconozca la versión del proyecto
+RUN go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
 
 EXPOSE 8080
 

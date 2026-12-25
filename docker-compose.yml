@@ -9,7 +9,7 @@ volumes:
 
 services:
   postgres:
-    image: 18-alpine3.23
+    image: postgres:18-alpine
     container_name: apex_postgres
     environment:
       POSTGRES_DB: apex_gym
@@ -18,7 +18,7 @@ services:
       TZ: America/Bogota
     volumes:
       - ./sql:/docker-entrypoint-initdb.d
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     networks:
       - apex_network
     healthcheck:
