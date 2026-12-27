@@ -54,16 +54,16 @@
 ### [FEAT-01.1] Esquema Base (33 Tablas), Índices y Semillas Separadas (`Prod` vs `Demo`)
 **Descripción:** Carga el esquema con restricciones en Docker y separa estrictamente los datos obligatorios de arranque de los datos ficticios de prueba.
 
-- [ ] **[DB]**
-  - [ ] Colocar `01_schema.sql` (33 tablas y restricciones de integridad) en `/sql/` montado a `/docker-entrypoint-initdb.d/`.
-  - [ ] Crear `02_indices.sql` (índices de búsqueda por nombre/documento, suscripciones por estado/fecha, pagos por caja/fecha, contabilidad y auditoría).
-  - [ ] Crear `06_seed_prod.sql` (únicamente datos mínimos reales: 5 roles, catálogo de permisos, 1 usuario `ADMIN` raíz, métodos de pago [Efectivo, Bre-B, Nequi, Daviplata, Wompi], categorías contables, fila única `configuracion_negocio`, `parametros_sistema` 2026, secciones CMS base y plantillas de email).
-  - [ ] Crear `07_seed_demo.sql` (solo para entorno dev: disciplinas MMA/BJJ/Zumba/Máquinas/Fisio, planes combinados, 10 socios ficticios, productos tienda, equipos, trabajadores de prueba).
-- [ ] **[Backend - sqlc]**
-  - [ ] Ejecutar `make sqlc` validando que `sqlc` reconoce las 33 tablas sin errores.
-- [ ] **[Test & QA]**
-  - [ ] Ejecutar `make reset-db` y validar inicialización limpia en `< 5s`.
-  - [ ] Prueba SQL negativa: intentar insertar `id = 2` en `configuracion_negocio` ➔ debe fallar por `CHECK (id = 1)`.
+- [x] **[DB]**
+  - [x] Colocar `01_schema.sql` (33 tablas y restricciones de integridad) en `/sql/` montado a `/docker-entrypoint-initdb.d/`.
+  - [x] Crear `02_indices.sql` (índices de búsqueda por nombre/documento, suscripciones por estado/fecha, pagos por caja/fecha, contabilidad y auditoría).
+  - [x] Crear `06_seed_prod.sql` (únicamente datos mínimos reales: 5 roles, catálogo de permisos, 1 usuario `ADMIN` raíz, métodos de pago [Efectivo, Bre-B, Nequi, Daviplata, Wompi], categorías contables, fila única `configuracion_negocio`, `parametros_sistema` 2026, secciones CMS base y plantillas de email).
+  - [x] Crear `07_seed_demo.sql` (solo para entorno dev: disciplinas MMA/BJJ/Zumba/Máquinas/Fisio, planes combinados, 10 socios ficticios, productos tienda, equipos, trabajadores de prueba).
+- [x] **[Backend - sqlc]**
+  - [x] Ejecutar `make sqlc` validando que `sqlc` reconoce las 33 tablas sin errores.
+- [x] **[Test & QA]**
+  - [x] Ejecutar `make reset-db` y validar inicialización limpia en `< 5s`.
+  - [x] Prueba SQL negativa: intentar insertar `id = 2` en `configuracion_negocio` ➔ debe fallar por `CHECK (id = 1)`.
 
 ### [FEAT-01.2] Funciones, Vistas y Procesos SQL
 **Descripción:** Implementa las funciones de calendario gregoriano real, generación atómica de consecutivos, cálculos base de nómina/prima y las 7 vistas optimizadas para reportes.

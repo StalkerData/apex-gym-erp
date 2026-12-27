@@ -13,6 +13,7 @@ services:
       - "8080:8080"
     volumes:
       - ./backend:/app
+      - ./sql:/sql
       - backend_go_cache:/go/pkg/mod
       - uploads_data:/app/uploads
     environment:
