@@ -36,14 +36,14 @@
 ### [FEAT-00.3] Cimientos Frontend Svelte 5, Design System UI y Routing SPA
 **Descripción:** Inicializa Svelte 5 + Tailwind 4 con la configuración estática para evitar errores 404 al recargar rutas, crea el cliente HTTP global y los componentes base reutilizables.
 
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] Configurar `@sveltejs/adapter-static` en `svelte.config.js` con **`fallback: 'index.html'`** para soportar rutas dinámicas tipo `/app/clientes/5` al recargar en Cloudflare Pages.
-  - [ ] Crear `src/lib/api/client.ts` (wrapper centralizado de `fetch` con `credentials: 'include'`, manejo global de errores `401/403` y parseo del formato `apperrors` de Go).
-  - [ ] Crear `src/lib/utils/formatters.ts`: formateador de enteros COP (`$ 120.000`), fechas en formato Colombia (`DD/MM/YYYY`) y estado de carga.
-  - [ ] Crear `src/lib/state/toast.svelte.ts` y componentes UI base en `src/lib/components/ui/` (`Button`, `Input`, `Modal`, `DataTable`, `Badge`, `ToastContainer`).
-  - [ ] Crear vista mínima de prueba consultando `/api/v1/health`.
-- [ ] **[Test & QA]**
-  - [ ] Compilar el frontend estático (`pnpm run build`) comprobando cero errores de TypeScript/Svelte y conexión local exitosa con `/health`.
+- [x] **[Frontend - Svelte 5]**
+  - [x] Configurar `@sveltejs/adapter-static` en `svelte.config.js` con **`fallback: 'index.html'`** para soportar rutas dinámicas tipo `/app/clientes/5` al recargar en Cloudflare Pages.
+  - [x] Crear `src/lib/api/client.ts` (wrapper centralizado de `fetch` con `credentials: 'include'`, manejo global de errores `401/403` y parseo del formato `apperrors` de Go).
+  - [x] Crear `src/lib/utils/formatters.ts`: formateador de enteros COP (`$ 120.000`), fechas en formato Colombia (`DD/MM/YYYY`) y estado de carga.
+  - [x] Crear `src/lib/state/toast.svelte.ts` y componentes UI base en `src/lib/components/ui/` (`Button`, `Input`, `Modal`, `DataTable`, `Badge`, `ToastContainer`).
+  - [x] Crear vista mínima de prueba consultando `/api/v1/health`.
+- [x] **[Test & QA]**
+  - [x] Compilar el frontend estático (`pnpm run build`) comprobando cero errores de TypeScript/Svelte y conexión local exitosa con `/health`.
 
 > **✅ Criterio de Aceptación (DoD - Épica 0):** Toda la plomería base corre 100% en local con un solo comando `make up`; Go, Postgres, Pingap y Svelte hablan bajo contratos estándar unificados.
 
