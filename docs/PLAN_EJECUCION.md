@@ -96,18 +96,18 @@
 ### [FEAT-02.1] Autenticación, Sesiones HTTP-Only y Middlewares RBAC
 **Descripción:** Implementa el sistema de login/logout seguro con Argon2id y JWT en cookies HTTP-Only, junto con la protección de rutas por rol tanto en Go como en Svelte.
 
-- [ ] **[DB]**
-  - [ ] Crear `queries/seguridad.sql` para consultar usuario por email y cargar sus permisos por rol.
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] *Platform (Auth):* Hashing/verificación `argon2id`, generación y validación de tokens JWT.
-  - [ ] *Platform (Middleware):* `RequireAuth` (lee cookie, inyecta `userID` y `rol` en `context.Context`) y `RequireRole` / `RequirePermission`.
-  - [ ] *Module (`seguridad`):* `POST /api/v1/auth/login` (emite cookie `HttpOnly`, `SameSite=Lax`), `POST /auth/logout` y `GET /auth/me`.
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *API & State:* `auth.api.ts` y `session.svelte.ts`.
-  - [ ] *UI/Router:* Vista `/login` con validación y Layout protegido `/app` con Sidebar dinámico filtrado según el rol autenticado.
-- [ ] **[Test & QA]**
-  - [ ] Unit tests Go: hashing `argon2id` y rechazo de JWT adulterado o expirado.
-  - [ ] `curl`: `POST /auth/login` guardando cookie (`-c cookies.txt`), verificar flag `HttpOnly` y recibir `401` al llamar `/auth/me` sin cookie.
+- [x] **[DB]**
+  - [x] Crear `queries/seguridad.sql` para consultar usuario por email y cargar sus permisos por rol.
+- [x] **[Backend - Monolito Modular]**
+  - [x] *Platform (Auth):* Hashing/verificación `argon2id`, generación y validación de tokens JWT.
+  - [x] *Platform (Middleware):* `RequireAuth` (lee cookie, inyecta `userID` y `rol` en `context.Context`) y `RequireRole` / `RequirePermission`.
+  - [x] *Module (`seguridad`):* `POST /api/v1/auth/login` (emite cookie `HttpOnly`, `SameSite=Lax`), `POST /auth/logout` y `GET /auth/me`.
+- [x] **[Frontend - Svelte 5]**
+  - [x] *API & State:* `auth.api.ts` y `session.svelte.ts`.
+  - [x] *UI/Router:* Vista `/login` con validación y Layout protegido `/app` con Sidebar dinámico filtrado según el rol autenticado.
+- [x] **[Test & QA]**
+  - [x] Unit tests Go: hashing `argon2id` y rechazo de JWT adulterado o expirado.
+  - [x] `curl`: `POST /auth/login` guardando cookie (`-c cookies.txt`), verificar flag `HttpOnly` y recibir `401` al llamar `/auth/me` sin cookie.
 
 ### [FEAT-02.2] Jerarquía de Usuarios, Matriz de Permisos y Visor de Auditoría
 **Descripción:** Permite crear y gestionar cuentas respetando estrictamente la jerarquía de roles, editar permisos y consultar la bitácora inmutable en JSON.

@@ -15,7 +15,9 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 
 	"github.com/apex-gym-erp/backend/internal/config"
+	"github.com/apex-gym-erp/backend/internal/modules/seguridad"
 	"github.com/apex-gym-erp/backend/internal/platform/database"
+	"github.com/apex-gym-erp/backend/internal/platform/database/sqlc"
 	"github.com/apex-gym-erp/backend/internal/platform/httputil"
 	"github.com/apex-gym-erp/backend/internal/platform/middleware"
 )
@@ -46,6 +48,10 @@ func main() {
 	}
 	defer pool.Close()
 
+	queries := sqlc.New(pool)
+	seguridadSvc := seguridad.NewService(queries, cfg.JWTSecret)
+	seguridadHandler := seguridad.NewHandler(seguridadSvc, cfg.AppEnv)
+
 	r := chi.NewRouter()
 	r.Use(chimw.RequestID)
 	r.Use(middleware.RequestIDHeader)
@@ -71,6 +77,15 @@ func main() {
 				"status":    "ok",
 				"database":  "up",
 				"timestamp": time.Now().In(loc).Format(time.RFC3339),
+			})
+		})
+
+		r.Route("/auth", func(r chi.Router) {
+			r.Post("/login", seguridadHandler.Login)
+			r.Post("/logout", seguridadHandler.Logout)
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireAuth(cfg.JWTSecret))
+				r.Get("/me", seguridadHandler.GetMe)
 			})
 		})
 	})

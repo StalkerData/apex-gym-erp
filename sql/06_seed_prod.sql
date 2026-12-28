@@ -11,7 +11,7 @@ INSERT INTO roles (id, codigo, nombre, descripcion) VALUES
 ON CONFLICT (codigo) DO NOTHING;
 
 INSERT INTO usuarios (id, rol_id, creado_por_usuario_id, email, password_hash, activo) VALUES
-(1, 1, NULL, 'admin@apexgym.co', '$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHRzdHJpbmc$9K3Xp2A3b4C5d6E7f8G9h0I1j2K3l4M5n6O7p8Q9r0S', true)
+(1, 1, NULL, 'admin@apexgym.co', '$argon2id$v=19$m=65536,t=3,p=4$o7W5iiJcf46uyTUZplc8YA$5ukVlqf/rHkOPZyqc/uYiaXiJGikRNyIlJ1LqCKPXBA', true)
 ON CONFLICT (email) DO NOTHING;
 
 INSERT INTO metodos_pago (id, codigo, nombre, requiere_referencia, es_online, activo) VALUES
