@@ -20,4 +20,4 @@ lint:
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm backend golangci-lint run
 
 test-db:
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec postgres pg_isready -U postgres
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec -T postgres psql -U postgres -d apex_gym < tests/db/test_integridad_y_fechas.sql

@@ -68,24 +68,24 @@
 ### [FEAT-01.2] Funciones, Vistas y Procesos SQL
 **Descripción:** Implementa las funciones de calendario gregoriano real, generación atómica de consecutivos, cálculos base de nómina/prima y las 7 vistas optimizadas para reportes.
 
-- [ ] **[DB]**
-  - [ ] Crear `03_funciones_procesos.sql`: función calendario `calcular_fecha_vencimiento` (Feb 28/29 ➔ `dia_corte = 28`, bisiestos y `min(dia_corte, fin_mes)`), generador atómico de consecutivos (`REC-`), cálculo preliminar nómina/prima y procesos atómicos diarios.
-  - [ ] Crear `04_vistas.sql`: las 7 vistas (Landing pública, Socios/Suscripciones con días restantes, Arqueo de Caja, Balance Contable, Stock Crítico, Resumen Nómina, Inventario General Activos).
-- [ ] **[Test & QA]**
-  - [ ] Ejecutar script de pruebas SQL sobre `calcular_fecha_vencimiento`: validar 28 feb, 29 feb bisiesto, 30 ene ➔ feb ➔ mar 30, 31 ene ➔ feb ➔ mar 31 ➔ abr 30.
-  - [ ] Consultar las 7 vistas contra `07_seed_demo.sql` verificando tiempos `< 10 ms`.
+- [x] **[DB]**
+  - [x] Crear `03_funciones_procesos.sql`: función calendario `calcular_fecha_vencimiento` (Feb 28/29 ➔ `dia_corte = 28`, bisiestos y `min(dia_corte, fin_mes)`), generador atómico de consecutivos (`REC-`), cálculo preliminar nómina/prima y procesos atómicos diarios.
+  - [x] Crear `04_vistas.sql`: las 7 vistas (Landing pública, Socios/Suscripciones con días restantes, Arqueo de Caja, Balance Contable, Stock Crítico, Resumen Nómina, Inventario General Activos).
+- [x] **[Test & QA]**
+  - [x] Ejecutar script de pruebas SQL sobre `calcular_fecha_vencimiento`: validar 28 feb, 29 feb bisiesto, 30 ene ➔ feb ➔ mar 30, 31 ene ➔ feb ➔ mar 31 ➔ abr 30.
+  - [x] Consultar las 7 vistas contra `07_seed_demo.sql` verificando tiempos `< 10 ms`.
 
 ### [FEAT-01.3] Triggers de Integridad, Auditoría Context-Aware y Contabilidad Automática
 **Descripción:** Implementa los triggers que blindan la bitácora, evitan borrados financieros, sincronizan contabilidad y protegen el pase de prueba gratuito único.
 
-- [ ] **[DB]**
-  - [ ] Crear `05_triggers.sql`:
+- [x] **[DB]**
+  - [x] Crear `05_triggers.sql`:
     - Trigger genérico de auditoría leyendo `NULLIF(current_setting('app.current_user_id', true), '')::BIGINT` para guardar quién hizo el cambio en `JSONB` (soportando `NULL` cuando sea proceso automático).
     - Triggers de inmutabilidad (bloquear `UPDATE`/`DELETE` en `auditoria_bitacora`, `inventario_movimientos`, `activos_novedades`, y bloquear `DELETE` en finanzas).
     - Triggers de integración contable automática (Pago `APROBADO`/`ANULADO` y Nómina `PAGADA` ➔ `movimientos_contables`).
     - Triggers de normalización `dia_corte` (Feb 28/29 ➔ 28) y bloqueo de segunda prueba gratis por cliente.
-- [ ] **[Test & QA]**
-  - [ ] Suite automatizada `make test-db` probando: `SET LOCAL app.current_user_id = '1'` + `UPDATE` plan ➔ registra `usuario_id = 1` en auditoría; intento de `DELETE` en `pagos_recibos` ➔ falla; 2da prueba gratis al mismo cliente ➔ bloqueada; `stock_actual = -1` ➔ bloqueado.
+- [x] **[Test & QA]**
+  - [x] Suite automatizada `make test-db` probando: `SET LOCAL app.current_user_id = '1'` + `UPDATE` plan ➔ registra `usuario_id = 1` en auditoría; intento de `DELETE` en `pagos_recibos` ➔ falla; 2da prueba gratis al mismo cliente ➔ bloqueada; `stock_actual = -1` ➔ bloqueado.
 
 > **✅ Criterio de Aceptación (DoD - Épica 1):** Script completo (`01` a `07`) carga limpio desde cero; el 100% de las pruebas de triggers, calendario e integridad en `make test-db` pasan.
 
