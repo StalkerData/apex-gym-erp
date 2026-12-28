@@ -49,7 +49,7 @@ func main() {
 	defer pool.Close()
 
 	queries := sqlc.New(pool)
-	seguridadSvc := seguridad.NewService(queries, cfg.JWTSecret)
+	seguridadSvc := seguridad.NewService(queries, pool, cfg.JWTSecret)
 	seguridadHandler := seguridad.NewHandler(seguridadSvc, cfg.AppEnv)
 
 	r := chi.NewRouter()
@@ -87,6 +87,26 @@ func main() {
 				r.Use(middleware.RequireAuth(cfg.JWTSecret))
 				r.Get("/me", seguridadHandler.GetMe)
 			})
+		})
+
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.RequireAuth(cfg.JWTSecret))
+
+			// Usuarios
+			r.Route("/usuarios", func(r chi.Router) {
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/", seguridadHandler.ListUsers)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/", seguridadHandler.CreateUser)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Patch("/{id}", seguridadHandler.UpdateUser)
+			})
+
+			// Roles
+			r.Route("/roles", func(r chi.Router) {
+				r.Get("/", seguridadHandler.ListRoles)
+				r.With(middleware.RequireRole("ADMIN")).Put("/{id}/permisos", seguridadHandler.UpdateRolePermissions)
+			})
+
+			// Auditoría
+			r.With(middleware.RequireRole("ADMIN")).Get("/auditoria", seguridadHandler.ListAuditLogs)
 		})
 	})
 

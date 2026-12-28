@@ -10,6 +10,24 @@ INSERT INTO roles (id, codigo, nombre, descripcion) VALUES
 (5, 'SOCIO', 'Socio', 'Portal del socio y autogestión')
 ON CONFLICT (codigo) DO NOTHING;
 
+INSERT INTO permisos (id, codigo, modulo, descripcion) VALUES
+(1, 'usuarios:read', 'seguridad', 'Ver usuarios'),
+(2, 'usuarios:write', 'seguridad', 'Crear y editar usuarios'),
+(3, 'auditoria:read', 'seguridad', 'Consultar visor de auditoría'),
+(4, 'configuracion:write', 'configuracion', 'Modificar configuración maestra y parámetros'),
+(5, 'clientes:read', 'clientes', 'Ver fichas de socios'),
+(6, 'clientes:write', 'clientes', 'Crear y editar socios'),
+(7, 'suscripciones:write', 'suscripciones', 'Gestionar suscripciones y renovaciones'),
+(8, 'pos:write', 'pagos', 'Realizar cobros y arqueos de caja'),
+(9, 'inventario:write', 'inventario', 'Gestionar inventario y stock'),
+(10, 'personal:write', 'personal', 'Gestionar trabajadores y nómina'),
+(11, 'contabilidad:read', 'contabilidad', 'Consultar balance y libros contables')
+ON CONFLICT (codigo) DO NOTHING;
+
+INSERT INTO roles_permisos (rol_id, permiso_id)
+SELECT 1, id FROM permisos
+ON CONFLICT (rol_id, permiso_id) DO NOTHING;
+
 INSERT INTO usuarios (id, rol_id, creado_por_usuario_id, email, password_hash, activo) VALUES
 (1, 1, NULL, 'admin@apexgym.co', '$argon2id$v=19$m=65536,t=3,p=4$o7W5iiJcf46uyTUZplc8YA$5ukVlqf/rHkOPZyqc/uYiaXiJGikRNyIlJ1LqCKPXBA', true)
 ON CONFLICT (email) DO NOTHING;
@@ -51,6 +69,8 @@ ON CONFLICT (codigo) DO NOTHING;
 
 -- Sincronizar secuencias
 SELECT setval(pg_get_serial_sequence('roles', 'id'), coalesce(max(id), 1)) FROM roles;
+SELECT setval(pg_get_serial_sequence('permisos', 'id'), coalesce(max(id), 1)) FROM permisos;
+SELECT setval(pg_get_serial_sequence('roles_permisos', 'id'), coalesce(max(id), 1)) FROM roles_permisos;
 SELECT setval(pg_get_serial_sequence('usuarios', 'id'), coalesce(max(id), 1)) FROM usuarios;
 SELECT setval(pg_get_serial_sequence('metodos_pago', 'id'), coalesce(max(id), 1)) FROM metodos_pago;
 SELECT setval(pg_get_serial_sequence('categorias_contables', 'id'), coalesce(max(id), 1)) FROM categorias_contables;

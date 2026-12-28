@@ -7,7 +7,109 @@ package sqlc
 
 import (
 	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const countAuditLogs = `-- name: CountAuditLogs :one
+SELECT COUNT(*)
+FROM auditoria_bitacora ab
+WHERE ($1::VARCHAR IS NULL OR $1::VARCHAR = '' OR ab.tabla_afectada = $1::VARCHAR)
+  AND ($2::BIGINT IS NULL OR $2::BIGINT = 0 OR ab.usuario_id = $2::BIGINT)
+  AND ($3::TIMESTAMPTZ IS NULL OR ab.fecha_hora >= $3::TIMESTAMPTZ)
+  AND ($4::TIMESTAMPTZ IS NULL OR ab.fecha_hora <= $4::TIMESTAMPTZ)
+`
+
+type CountAuditLogsParams struct {
+	TablaAfectada pgtype.Text        `json:"tabla_afectada"`
+	UsuarioID     pgtype.Int8        `json:"usuario_id"`
+	FechaInicio   pgtype.Timestamptz `json:"fecha_inicio"`
+	FechaFin      pgtype.Timestamptz `json:"fecha_fin"`
+}
+
+func (q *Queries) CountAuditLogs(ctx context.Context, arg CountAuditLogsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countAuditLogs,
+		arg.TablaAfectada,
+		arg.UsuarioID,
+		arg.FechaInicio,
+		arg.FechaFin,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countUsers = `-- name: CountUsers :one
+SELECT COUNT(*)
+FROM usuarios u
+WHERE ($1::VARCHAR IS NULL OR $1::VARCHAR = '' OR u.email ILIKE '%' || $1::VARCHAR || '%')
+  AND ($2::BIGINT IS NULL OR $2::BIGINT = 0 OR u.rol_id = $2::BIGINT)
+  AND ($3::BOOLEAN IS NULL OR u.activo = $3::BOOLEAN)
+`
+
+type CountUsersParams struct {
+	Search pgtype.Text `json:"search"`
+	RolID  pgtype.Int8 `json:"rol_id"`
+	Activo pgtype.Bool `json:"activo"`
+}
+
+func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countUsers, arg.Search, arg.RolID, arg.Activo)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const createUser = `-- name: CreateUser :one
+INSERT INTO usuarios (rol_id, creado_por_usuario_id, email, password_hash, activo)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, rol_id, email, activo, fecha_creacion
+`
+
+type CreateUserParams struct {
+	RolID              int64       `json:"rol_id"`
+	CreadoPorUsuarioID pgtype.Int8 `json:"creado_por_usuario_id"`
+	Email              string      `json:"email"`
+	PasswordHash       string      `json:"password_hash"`
+	Activo             bool        `json:"activo"`
+}
+
+type CreateUserRow struct {
+	ID            int64     `json:"id"`
+	RolID         int64     `json:"rol_id"`
+	Email         string    `json:"email"`
+	Activo        bool      `json:"activo"`
+	FechaCreacion time.Time `json:"fecha_creacion"`
+}
+
+func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error) {
+	row := q.db.QueryRow(ctx, createUser,
+		arg.RolID,
+		arg.CreadoPorUsuarioID,
+		arg.Email,
+		arg.PasswordHash,
+		arg.Activo,
+	)
+	var i CreateUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.RolID,
+		&i.Email,
+		&i.Activo,
+		&i.FechaCreacion,
+	)
+	return i, err
+}
+
+const deleteRolePermissions = `-- name: DeleteRolePermissions :exec
+DELETE FROM roles_permisos WHERE rol_id = $1
+`
+
+func (q *Queries) DeleteRolePermissions(ctx context.Context, rolID int64) error {
+	_, err := q.db.Exec(ctx, deleteRolePermissions, rolID)
+	return err
+}
 
 const getPermissionsByRolID = `-- name: GetPermissionsByRolID :many
 SELECT p.codigo, p.modulo
@@ -31,6 +133,38 @@ func (q *Queries) GetPermissionsByRolID(ctx context.Context, rolID int64) ([]Get
 	for rows.Next() {
 		var i GetPermissionsByRolIDRow
 		if err := rows.Scan(&i.Codigo, &i.Modulo); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getRolePermissions = `-- name: GetRolePermissions :many
+SELECT p.id, p.codigo, p.modulo, p.descripcion
+FROM permisos p
+JOIN roles_permisos rp ON rp.permiso_id = p.id
+WHERE rp.rol_id = $1
+`
+
+func (q *Queries) GetRolePermissions(ctx context.Context, rolID int64) ([]Permiso, error) {
+	rows, err := q.db.Query(ctx, getRolePermissions, rolID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Permiso{}
+	for rows.Next() {
+		var i Permiso
+		if err := rows.Scan(
+			&i.ID,
+			&i.Codigo,
+			&i.Modulo,
+			&i.Descripcion,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -87,6 +221,7 @@ SELECT
     u.email,
     u.password_hash,
     u.activo,
+    u.fecha_creacion,
     r.codigo AS rol_codigo,
     r.nombre AS rol_nombre
 FROM usuarios u
@@ -95,13 +230,14 @@ WHERE u.id = $1 AND u.activo = true
 `
 
 type GetUserByIDRow struct {
-	ID           int64  `json:"id"`
-	RolID        int64  `json:"rol_id"`
-	Email        string `json:"email"`
-	PasswordHash string `json:"password_hash"`
-	Activo       bool   `json:"activo"`
-	RolCodigo    string `json:"rol_codigo"`
-	RolNombre    string `json:"rol_nombre"`
+	ID            int64     `json:"id"`
+	RolID         int64     `json:"rol_id"`
+	Email         string    `json:"email"`
+	PasswordHash  string    `json:"password_hash"`
+	Activo        bool      `json:"activo"`
+	FechaCreacion time.Time `json:"fecha_creacion"`
+	RolCodigo     string    `json:"rol_codigo"`
+	RolNombre     string    `json:"rol_nombre"`
 }
 
 func (q *Queries) GetUserByID(ctx context.Context, id int64) (GetUserByIDRow, error) {
@@ -113,10 +249,239 @@ func (q *Queries) GetUserByID(ctx context.Context, id int64) (GetUserByIDRow, er
 		&i.Email,
 		&i.PasswordHash,
 		&i.Activo,
+		&i.FechaCreacion,
 		&i.RolCodigo,
 		&i.RolNombre,
 	)
 	return i, err
+}
+
+const insertRolePermission = `-- name: InsertRolePermission :exec
+INSERT INTO roles_permisos (rol_id, permiso_id) VALUES ($1, $2)
+`
+
+type InsertRolePermissionParams struct {
+	RolID     int64 `json:"rol_id"`
+	PermisoID int64 `json:"permiso_id"`
+}
+
+func (q *Queries) InsertRolePermission(ctx context.Context, arg InsertRolePermissionParams) error {
+	_, err := q.db.Exec(ctx, insertRolePermission, arg.RolID, arg.PermisoID)
+	return err
+}
+
+const listAllPermissions = `-- name: ListAllPermissions :many
+SELECT id, codigo, modulo, descripcion
+FROM permisos
+ORDER BY modulo, codigo
+`
+
+func (q *Queries) ListAllPermissions(ctx context.Context) ([]Permiso, error) {
+	rows, err := q.db.Query(ctx, listAllPermissions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Permiso{}
+	for rows.Next() {
+		var i Permiso
+		if err := rows.Scan(
+			&i.ID,
+			&i.Codigo,
+			&i.Modulo,
+			&i.Descripcion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAuditLogs = `-- name: ListAuditLogs :many
+SELECT 
+    ab.id,
+    ab.usuario_id,
+    u.email AS usuario_email,
+    ab.tabla_afectada,
+    ab.registro_id,
+    ab.accion,
+    ab.datos_anteriores,
+    ab.datos_nuevos,
+    ab.fecha_hora
+FROM auditoria_bitacora ab
+LEFT JOIN usuarios u ON u.id = ab.usuario_id
+WHERE ($3::VARCHAR IS NULL OR $3::VARCHAR = '' OR ab.tabla_afectada = $3::VARCHAR)
+  AND ($4::BIGINT IS NULL OR $4::BIGINT = 0 OR ab.usuario_id = $4::BIGINT)
+  AND ($5::TIMESTAMPTZ IS NULL OR ab.fecha_hora >= $5::TIMESTAMPTZ)
+  AND ($6::TIMESTAMPTZ IS NULL OR ab.fecha_hora <= $6::TIMESTAMPTZ)
+ORDER BY ab.id DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListAuditLogsParams struct {
+	Limit         int32              `json:"limit"`
+	Offset        int32              `json:"offset"`
+	TablaAfectada pgtype.Text        `json:"tabla_afectada"`
+	UsuarioID     pgtype.Int8        `json:"usuario_id"`
+	FechaInicio   pgtype.Timestamptz `json:"fecha_inicio"`
+	FechaFin      pgtype.Timestamptz `json:"fecha_fin"`
+}
+
+type ListAuditLogsRow struct {
+	ID              int64       `json:"id"`
+	UsuarioID       pgtype.Int8 `json:"usuario_id"`
+	UsuarioEmail    pgtype.Text `json:"usuario_email"`
+	TablaAfectada   string      `json:"tabla_afectada"`
+	RegistroID      int64       `json:"registro_id"`
+	Accion          string      `json:"accion"`
+	DatosAnteriores []byte      `json:"datos_anteriores"`
+	DatosNuevos     []byte      `json:"datos_nuevos"`
+	FechaHora       time.Time   `json:"fecha_hora"`
+}
+
+func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error) {
+	rows, err := q.db.Query(ctx, listAuditLogs,
+		arg.Limit,
+		arg.Offset,
+		arg.TablaAfectada,
+		arg.UsuarioID,
+		arg.FechaInicio,
+		arg.FechaFin,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAuditLogsRow{}
+	for rows.Next() {
+		var i ListAuditLogsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UsuarioID,
+			&i.UsuarioEmail,
+			&i.TablaAfectada,
+			&i.RegistroID,
+			&i.Accion,
+			&i.DatosAnteriores,
+			&i.DatosNuevos,
+			&i.FechaHora,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRoles = `-- name: ListRoles :many
+SELECT id, codigo, nombre, descripcion
+FROM roles
+ORDER BY id
+`
+
+func (q *Queries) ListRoles(ctx context.Context) ([]Role, error) {
+	rows, err := q.db.Query(ctx, listRoles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Role{}
+	for rows.Next() {
+		var i Role
+		if err := rows.Scan(
+			&i.ID,
+			&i.Codigo,
+			&i.Nombre,
+			&i.Descripcion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUsers = `-- name: ListUsers :many
+SELECT 
+    u.id,
+    u.rol_id,
+    u.email,
+    u.activo,
+    u.ultimo_login,
+    u.fecha_creacion,
+    r.codigo AS rol_codigo,
+    r.nombre AS rol_nombre
+FROM usuarios u
+JOIN roles r ON r.id = u.rol_id
+WHERE ($3::VARCHAR IS NULL OR $3::VARCHAR = '' OR u.email ILIKE '%' || $3::VARCHAR || '%')
+  AND ($4::BIGINT IS NULL OR $4::BIGINT = 0 OR u.rol_id = $4::BIGINT)
+  AND ($5::BOOLEAN IS NULL OR u.activo = $5::BOOLEAN)
+ORDER BY u.id DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListUsersParams struct {
+	Limit  int32       `json:"limit"`
+	Offset int32       `json:"offset"`
+	Search pgtype.Text `json:"search"`
+	RolID  pgtype.Int8 `json:"rol_id"`
+	Activo pgtype.Bool `json:"activo"`
+}
+
+type ListUsersRow struct {
+	ID            int64              `json:"id"`
+	RolID         int64              `json:"rol_id"`
+	Email         string             `json:"email"`
+	Activo        bool               `json:"activo"`
+	UltimoLogin   pgtype.Timestamptz `json:"ultimo_login"`
+	FechaCreacion time.Time          `json:"fecha_creacion"`
+	RolCodigo     string             `json:"rol_codigo"`
+	RolNombre     string             `json:"rol_nombre"`
+}
+
+func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error) {
+	rows, err := q.db.Query(ctx, listUsers,
+		arg.Limit,
+		arg.Offset,
+		arg.Search,
+		arg.RolID,
+		arg.Activo,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUsersRow{}
+	for rows.Next() {
+		var i ListUsersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.RolID,
+			&i.Email,
+			&i.Activo,
+			&i.UltimoLogin,
+			&i.FechaCreacion,
+			&i.RolCodigo,
+			&i.RolNombre,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateUserLastLogin = `-- name: UpdateUserLastLogin :exec
@@ -127,5 +492,37 @@ WHERE id = $1
 
 func (q *Queries) UpdateUserLastLogin(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, updateUserLastLogin, id)
+	return err
+}
+
+const updateUserPassword = `-- name: UpdateUserPassword :exec
+UPDATE usuarios
+SET password_hash = $2
+WHERE id = $1
+`
+
+type UpdateUserPasswordParams struct {
+	ID           int64  `json:"id"`
+	PasswordHash string `json:"password_hash"`
+}
+
+func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error {
+	_, err := q.db.Exec(ctx, updateUserPassword, arg.ID, arg.PasswordHash)
+	return err
+}
+
+const updateUserStatus = `-- name: UpdateUserStatus :exec
+UPDATE usuarios
+SET activo = $2
+WHERE id = $1
+`
+
+type UpdateUserStatusParams struct {
+	ID     int64 `json:"id"`
+	Activo bool  `json:"activo"`
+}
+
+func (q *Queries) UpdateUserStatus(ctx context.Context, arg UpdateUserStatusParams) error {
+	_, err := q.db.Exec(ctx, updateUserStatus, arg.ID, arg.Activo)
 	return err
 }

@@ -112,14 +112,14 @@
 ### [FEAT-02.2] Jerarquía de Usuarios, Matriz de Permisos y Visor de Auditoría
 **Descripción:** Permite crear y gestionar cuentas respetando estrictamente la jerarquía de roles, editar permisos y consultar la bitácora inmutable en JSON.
 
-- [ ] **[DB]**
-  - [ ] Ampliar `queries/seguridad.sql` con CRUD de `usuarios`, `roles_permisos` y consulta paginada/filtrada de `auditoria_bitacora`.
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] *Module (`seguridad`):* Endpoints `/usuarios` (validando en `service.go` que solo `ADMIN` crea `RECEPCION`/`CONTADOR`, y `ADMIN`/`RECEPCION` crean `ENTRENADOR`/`SOCIO`), `GET/PUT /roles` y `GET /auditoria` (solo `ADMIN`).
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *UI/Views:* Pantalla de gestión de cuentas (ocultando/bloqueando roles no permitidos según el usuario logueado) y Visor de Auditoría con comparador visual de JSON (`antes` vs `después`).
-- [ ] **[Test & QA]**
-  - [ ] `curl`: verificar `403 Forbidden` si `RECEPCION` intenta crear otra `RECEPCION`, cambiar un rol superior o leer `/auditoria`.
+- [x] **[DB]**
+  - [x] Ampliar `queries/seguridad.sql` con CRUD de `usuarios`, `roles_permisos` y consulta paginada/filtrada de `auditoria_bitacora`.
+- [x] **[Backend - Monolito Modular]**
+  - [x] *Module (`seguridad`):* Endpoints `/usuarios` (validando en `service.go` que solo `ADMIN` crea `RECEPCION`/`CONTADOR`, y `ADMIN`/`RECEPCION` crean `ENTRENADOR`/`SOCIO`), `GET/PUT /roles` y `GET /auditoria` (solo `ADMIN`).
+- [x] **[Frontend - Svelte 5]**
+  - [x] *UI/Views:* Pantalla de gestión de cuentas (ocultando/bloqueando roles no permitidos según el usuario logueado) y Visor de Auditoría con comparador visual de JSON (`antes` vs `después`).
+- [x] **[Test & QA]**
+  - [x] `curl`: verificar `403 Forbidden` si `RECEPCION` intenta crear otra `RECEPCION`, cambiar un rol superior o leer `/auditoria`.
 
 ### [FEAT-02.3] Configuración Maestra (`id=1`), Parámetros Anuales y Carga de Archivos
 **Descripción:** Gestiona la tabla solitaria del gimnasio, los parámetros legales anuales y el almacenamiento local seguro de imágenes en el disco del VPS.

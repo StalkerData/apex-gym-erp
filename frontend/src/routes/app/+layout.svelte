@@ -27,7 +27,8 @@
 
 	const navItems = [
 		{ label: 'Dashboard', href: '/app', roles: ['ADMIN', 'RECEPCION', 'ENTRENADOR', 'CONTADOR', 'SOCIO'] },
-		{ label: 'Seguridad & Auditoría', href: '/app/seguridad', roles: ['ADMIN'] },
+		{ label: 'Gestión de Usuarios', href: '/app/usuarios', roles: ['ADMIN', 'RECEPCION'] },
+		{ label: 'Visor de Auditoría', href: '/app/auditoria', roles: ['ADMIN'] },
 		{ label: 'Configuración', href: '/app/configuracion', roles: ['ADMIN'] },
 		{ label: 'Socios & Clientes', href: '/app/clientes', roles: ['ADMIN', 'RECEPCION'] },
 		{ label: 'Suscripciones', href: '/app/suscripciones', roles: ['ADMIN', 'RECEPCION'] },
