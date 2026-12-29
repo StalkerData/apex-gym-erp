@@ -3,12 +3,14 @@
 	import ToastContainer from '#lib/components/ui/ToastContainer.svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import { session } from '#lib/state/session.svelte';
+	import { gymConfig } from '#lib/state/gymConfig.svelte';
 	import { onMount } from 'svelte';
 
 	let { children } = $props();
 
 	onMount(() => {
 		session.hydrate();
+		gymConfig.hydrate();
 	});
 </script>
 

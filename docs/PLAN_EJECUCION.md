@@ -124,16 +124,16 @@
 ### [FEAT-02.3] Configuración Maestra (`id=1`), Parámetros Anuales y Carga de Archivos
 **Descripción:** Gestiona la tabla solitaria del gimnasio, los parámetros legales anuales y el almacenamiento local seguro de imágenes en el disco del VPS.
 
-- [ ] **[DB]**
-  - [ ] Crear `queries/configuracion.sql` para `configuracion_negocio` y `parametros_sistema`.
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] *Platform (Storage):* Puerto `FileStorage` + adaptador local `/app/uploads` validando tamaño máximo y *magic bytes* reales (solo PNG/JPG/WEBP).
-  - [ ] *Module (`configuracion`):* Endpoints `GET/PUT /configuracion/negocio`, `POST .../logo` y `GET/POST/PATCH /configuracion/parametros`.
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *State & UI:* `gymConfig.svelte.ts` + pantalla de Configuración Maestra (datos del gym y logo) y pestaña de Parámetros Anuales (SMMLV, auxilio, porcentajes, días alerta, valor inscripción).
-- [ ] **[Test & QA]**
-  - [ ] Verificar en auditoría el registro de cambios en `parametros_sistema`.
-  - [ ] `curl`: intentar subir un archivo `.sh` o `.html` renombrado a `.jpg` en `/logo` ➔ debe devolver `400 Bad Request`.
+- [x] **[DB]**
+  - [x] Crear `queries/configuracion.sql` para `configuracion_negocio` y `parametros_sistema`.
+- [x] **[Backend - Monolito Modular]**
+  - [x] *Platform (Storage):* Puerto `FileStorage` + adaptador local `/app/uploads` validando tamaño máximo y *magic bytes* reales (solo PNG/JPG/WEBP).
+  - [x] *Module (`configuracion`):* Endpoints `GET/PUT /configuracion/negocio`, `POST .../logo` y `GET/POST/PATCH /configuracion/parametros`.
+- [x] **[Frontend - Svelte 5]**
+  - [x] *State & UI:* `gymConfig.svelte.ts` + pantalla de Configuración Maestra (datos del gym y logo) y pestaña de Parámetros Anuales (SMMLV, auxilio, porcentajes, días alerta, valor inscripción).
+- [x] **[Test & QA]**
+  - [x] Verificar en auditoría el registro de cambios en `parametros_sistema`.
+  - [x] `curl`: intentar subir un archivo `.sh` o `.html` renombrado a `.jpg` en `/logo` ➔ debe devolver `400 Bad Request`.
 
 ### [FEAT-02.4] Tableros de Inicio (Dashboards KPI por Rol)
 **Descripción:** Provee la pantalla inicial de aterrizaje dentro de `/app` personalizada con métricas clave y accesos rápidos según el rol que inicia sesión.

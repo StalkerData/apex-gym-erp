@@ -15,11 +15,13 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 
 	"github.com/apex-gym-erp/backend/internal/config"
+	"github.com/apex-gym-erp/backend/internal/modules/configuracion"
 	"github.com/apex-gym-erp/backend/internal/modules/seguridad"
 	"github.com/apex-gym-erp/backend/internal/platform/database"
 	"github.com/apex-gym-erp/backend/internal/platform/database/sqlc"
 	"github.com/apex-gym-erp/backend/internal/platform/httputil"
 	"github.com/apex-gym-erp/backend/internal/platform/middleware"
+	"github.com/apex-gym-erp/backend/internal/platform/storage"
 )
 
 func main() {
@@ -48,9 +50,18 @@ func main() {
 	}
 	defer pool.Close()
 
+	fileStorage, err := storage.NewLocalStorage("/app/uploads")
+	if err != nil {
+		logger.Error("error_inicializando_storage", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
+
 	queries := sqlc.New(pool)
 	seguridadSvc := seguridad.NewService(queries, pool, cfg.JWTSecret)
 	seguridadHandler := seguridad.NewHandler(seguridadSvc, cfg.AppEnv)
+
+	configSvc := configuracion.NewService(queries, pool, fileStorage)
+	configHandler := configuracion.NewHandler(configSvc)
 
 	r := chi.NewRouter()
 	r.Use(chimw.RequestID)
@@ -58,6 +69,10 @@ func main() {
 	r.Use(middleware.SlogLogger(logger))
 	r.Use(middleware.Recoverer(logger))
 	r.Use(middleware.CORS(cfg.CORSAllowedOrigins))
+
+	// Servir archivos estáticos seguros bajo /uploads/*
+	fs := http.StripPrefix("/uploads", http.FileServer(http.Dir("/app/uploads")))
+	r.Handle("/uploads/*", fs)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -86,6 +101,18 @@ func main() {
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.RequireAuth(cfg.JWTSecret))
 				r.Get("/me", seguridadHandler.GetMe)
+			})
+		})
+
+		r.Route("/configuracion", func(r chi.Router) {
+			r.Get("/negocio", configHandler.GetNegocio)
+			r.Get("/parametros", configHandler.ListParametros)
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireAuth(cfg.JWTSecret))
+				r.With(middleware.RequireRole("ADMIN")).Put("/negocio", configHandler.UpdateNegocio)
+				r.With(middleware.RequireRole("ADMIN")).Post("/negocio/logo", configHandler.UploadLogo)
+				r.With(middleware.RequireRole("ADMIN")).Post("/parametros", configHandler.UpsertParametro)
 			})
 		})
 

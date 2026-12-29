@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { session } from '#lib/state/session.svelte';
+	import { gymConfig } from '#lib/state/gymConfig.svelte';
 	import { authApi } from '#lib/api/endpoints/auth.api';
 	import { toastState } from '#lib/state/toast.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -27,9 +28,9 @@
 
 	const navItems = [
 		{ label: 'Dashboard', href: '/app', roles: ['ADMIN', 'RECEPCION', 'ENTRENADOR', 'CONTADOR', 'SOCIO'] },
+		{ label: 'Configuración Maestra', href: '/app/configuracion', roles: ['ADMIN'] },
 		{ label: 'Gestión de Usuarios', href: '/app/usuarios', roles: ['ADMIN', 'RECEPCION'] },
 		{ label: 'Visor de Auditoría', href: '/app/auditoria', roles: ['ADMIN'] },
-		{ label: 'Configuración', href: '/app/configuracion', roles: ['ADMIN'] },
 		{ label: 'Socios & Clientes', href: '/app/clientes', roles: ['ADMIN', 'RECEPCION'] },
 		{ label: 'Suscripciones', href: '/app/suscripciones', roles: ['ADMIN', 'RECEPCION'] },
 		{ label: 'POS & Caja', href: '/app/pos', roles: ['ADMIN', 'RECEPCION'] },
@@ -53,8 +54,13 @@
 	<div class="min-h-screen bg-zinc-950 flex">
 		<!-- Sidebar -->
 		<aside class="w-64 bg-zinc-900 border-r border-zinc-800 flex flex-col">
-			<div class="p-6 border-b border-zinc-800 flex flex-col gap-1">
-				<h2 class="text-lg font-bold text-white">Apex Gym ERP</h2>
+			<div class="p-6 border-b border-zinc-800 flex flex-col gap-2">
+				{#if gymConfig.negocio?.logo_url}
+					<img src={gymConfig.negocio.logo_url} alt="Logo" class="h-10 w-auto object-contain" />
+				{/if}
+				<h2 class="text-lg font-bold text-white truncate">
+					{gymConfig.negocio?.nombre_comercial ?? 'Apex Gym ERP'}
+				</h2>
 				<span class="text-xs text-indigo-400 uppercase font-mono tracking-wider">
 					{session.user?.rol_nombre}
 				</span>
