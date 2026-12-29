@@ -49,6 +49,7 @@ yarn-debug.log*
 pgdata/
 postgres-data/
 uploads/
+backend/uploads/
 backups/
 *.sql.gz
 *.dump

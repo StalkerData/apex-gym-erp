@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { configuracionApi, type NegocioDTO, type ParametroDTO } from '#lib/api/endpoints/configuracion.api';
+	import {
+		configuracionApi,
+		type NegocioDTO,
+		type ParametroDTO
+	} from '#lib/api/endpoints/configuracion.api';
 	import { session } from '#lib/state/session.svelte';
 	import { gymConfig } from '#lib/state/gymConfig.svelte';
 	import { toastState } from '#lib/state/toast.svelte';
@@ -9,6 +13,8 @@
 	import Badge from '#lib/components/ui/Badge.svelte';
 
 	let activeTab = $state<'negocio' | 'parametros'>('negocio');
+
+	let originalNegocio = $state<NegocioDTO | null>(null);
 
 	let nombreComercial = $state('');
 	let nit = $state('');
@@ -21,7 +27,6 @@
 
 	let parametros = $state<ParametroDTO[]>([]);
 
-	// Formulario parámetro
 	let anioVigencia = $state(2026);
 	let smmlv = $state(1423500);
 	let auxilioTransporte = $state(162000);
@@ -41,6 +46,8 @@
 				configuracionApi.getNegocio(),
 				configuracionApi.listParametros()
 			]);
+			originalNegocio = negocioRes;
+
 			nombreComercial = negocioRes.nombre_comercial;
 			nit = negocioRes.nit;
 			direccion = negocioRes.direccion;
@@ -62,6 +69,19 @@
 		}
 	});
 
+	function handleUndo() {
+		if (!originalNegocio) return;
+		nombreComercial = originalNegocio.nombre_comercial;
+		nit = originalNegocio.nit;
+		direccion = originalNegocio.direccion;
+		telefono = originalNegocio.telefono;
+		emailContacto = originalNegocio.email_contacto;
+		textoHabeasData = originalNegocio.texto_habeas_data;
+		textoPieRecibo = originalNegocio.texto_pie_recibo ?? '';
+		logoUrl = originalNegocio.logo_url;
+		toastState.info('Cambios deshechos');
+	}
+
 	async function handleSaveNegocio(e: Event) {
 		e.preventDefault();
 		try {
@@ -75,7 +95,8 @@
 				texto_pie_recibo: textoPieRecibo
 			});
 			toastState.success('Identidad del negocio actualizada');
-			gymConfig.hydrate();
+			await loadConfig();
+			await gymConfig.hydrate();
 		} catch (err: any) {
 			toastState.error(err.message || 'Error al actualizar negocio');
 		}
@@ -90,7 +111,8 @@
 			const res = await configuracionApi.uploadLogo(file);
 			logoUrl = res.logo_url;
 			toastState.success('Logo actualizado correctamente');
-			gymConfig.hydrate();
+			await loadConfig();
+			await gymConfig.hydrate();
 		} catch (err: any) {
 			toastState.error(err.message || 'Error al subir logo');
 		}
@@ -156,7 +178,10 @@
 
 		{#if activeTab === 'negocio'}
 			<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-				<form onsubmit={handleSaveNegocio} class="lg:col-span-2 flex flex-col gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+				<form
+					onsubmit={handleSaveNegocio}
+					class="lg:col-span-2 flex flex-col gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-2xl"
+				>
 					<h3 class="text-lg font-semibold text-white mb-2">Datos Generales</h3>
 					<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 						<Input label="Nombre Comercial" bind:value={nombreComercial} required />
@@ -168,7 +193,9 @@
 					</div>
 					<Input label="Dirección Física" bind:value={direccion} required />
 					<div class="flex flex-col gap-1.5">
-						<label for="habeas-data" class="text-xs font-medium text-zinc-300">Texto Habeas Data (Ley 1581)</label>
+						<label for="habeas-data" class="text-xs font-medium text-zinc-300"
+							>Texto Habeas Data (Ley 1581)</label
+						>
 						<textarea
 							id="habeas-data"
 							bind:value={textoHabeasData}
@@ -178,7 +205,9 @@
 						></textarea>
 					</div>
 					<div class="flex flex-col gap-1.5">
-						<label for="pie-recibo" class="text-xs font-medium text-zinc-300">Texto Pie de Recibo</label>
+						<label for="pie-recibo" class="text-xs font-medium text-zinc-300"
+							>Texto Pie de Recibo</label
+						>
 						<textarea
 							id="pie-recibo"
 							bind:value={textoPieRecibo}
@@ -186,14 +215,19 @@
 							class="w-full px-3 py-2 text-sm bg-zinc-950 border border-zinc-700 rounded-lg text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
 						></textarea>
 					</div>
-					<div class="flex justify-end mt-4">
-						<Button type="submit" variant="primary">Guardar Cambios del Negocio</Button>
+					<div class="flex justify-end gap-3 mt-4">
+						<Button type="button" onclick={handleUndo} variant="outline">Deshacer Cambios</Button>
+						<Button type="submit" variant="primary">Guardar Cambios</Button>
 					</div>
 				</form>
 
-				<div class="flex flex-col gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-2xl items-center text-center">
+				<div
+					class="flex flex-col gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-2xl items-center text-center"
+				>
 					<h3 class="text-lg font-semibold text-white">Logo Institucional</h3>
-					<div class="w-32 h-32 bg-zinc-950 border border-zinc-800 rounded-2xl flex items-center justify-center overflow-hidden p-2">
+					<div
+						class="w-32 h-32 bg-zinc-950 border border-zinc-800 rounded-2xl flex items-center justify-center overflow-hidden p-2"
+					>
 						{#if logoUrl}
 							<img src={logoUrl} alt="Logo" class="max-h-full max-w-full object-contain" />
 						{:else}
@@ -201,16 +235,26 @@
 						{/if}
 					</div>
 					<p class="text-xs text-zinc-400">Sube una imagen PNG, JPG o WEBP (Máx. 2 MB)</p>
-					<label class="cursor-pointer bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+					<label
+						class="cursor-pointer bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+					>
 						Seleccionar Archivo
-						<input type="file" accept="image/png, image/jpeg, image/webp" onchange={handleLogoChange} class="hidden" />
+						<input
+							type="file"
+							accept="image/png, image/jpeg, image/webp"
+							onchange={handleLogoChange}
+							class="hidden"
+						/>
 					</label>
 				</div>
 			</div>
 		{:else}
 			<div class="flex flex-col gap-8">
 				<!-- Formulario nuevo parámetro -->
-				<form onsubmit={handleSaveParametro} class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl flex flex-col gap-4">
+				<form
+					onsubmit={handleSaveParametro}
+					class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl flex flex-col gap-4"
+				>
 					<h3 class="text-lg font-semibold text-white">Gestionar / Crear Parámetros Anuales</h3>
 					<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 						<Input type="number" label="Año Vigencia" bind:value={anioVigencia} required />
@@ -219,19 +263,55 @@
 					</div>
 					<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
 						<Input type="number" label="Horas Máx Semanales" bind:value={horasMaxSemanales} required />
-						<Input type="number" step="0.01" label="% Salud Empleado" bind:value={porcentajeSaludEmpleado} required />
-						<Input type="number" step="0.01" label="% Pensión Empleado" bind:value={porcentajePensionEmpleado} required />
-						<Input type="number" step="0.01" label="% Salud Empleador" bind:value={porcentajeSaludEmpleador} required />
+						<Input
+							type="number"
+							step="0.01"
+							label="% Salud Empleado"
+							bind:value={porcentajeSaludEmpleado}
+							required
+						/>
+						<Input
+							type="number"
+							step="0.01"
+							label="% Pensión Empleado"
+							bind:value={porcentajePensionEmpleado}
+							required
+						/>
+						<Input
+							type="number"
+							step="0.01"
+							label="% Salud Empleador"
+							bind:value={porcentajeSaludEmpleador}
+							required
+						/>
 					</div>
 					<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-						<Input type="number" step="0.01" label="% Pensión Empleador" bind:value={porcentajePensionEmpleador} required />
+						<Input
+							type="number"
+							step="0.01"
+							label="% Pensión Empleador"
+							bind:value={porcentajePensionEmpleador}
+							required
+						/>
 						<Input type="number" label="Días Alerta Vencimiento" bind:value={diasAlertaPorVencer} required />
 						<Input label="Prefijo Recibos" bind:value={prefijoRecibos} required />
-						<Input type="number" label="Inscripción Default (COP)" bind:value={valorInscripcionDefault} required />
+						<Input
+							type="number"
+							label="Inscripción Default (COP)"
+							bind:value={valorInscripcionDefault}
+							required
+						/>
 					</div>
 					<div class="flex items-center gap-2 mt-2">
-						<input type="checkbox" id="param-activo" bind:checked={parametroActivo} class="rounded border-zinc-700 bg-zinc-950 text-indigo-600 focus:ring-indigo-500" />
-						<label for="param-activo" class="text-sm font-medium text-zinc-300">Establecer como Vigente Activo</label>
+						<input
+							type="checkbox"
+							id="param-activo"
+							bind:checked={parametroActivo}
+							class="rounded border-zinc-700 bg-zinc-950 text-indigo-600 focus:ring-indigo-500"
+						/>
+						<label for="param-activo" class="text-sm font-medium text-zinc-300"
+							>Establecer como Vigente Activo</label
+						>
 					</div>
 					<div class="flex justify-end mt-4">
 						<Button type="submit" variant="primary">Guardar Parámetros</Button>
@@ -257,7 +337,9 @@
 									<td class="px-6 py-4 font-bold text-white">{p.anio_vigencia}</td>
 									<td class="px-6 py-4 font-mono">$ {p.smmlv.toLocaleString('es-CO')}</td>
 									<td class="px-6 py-4 font-mono">$ {p.auxilio_transporte.toLocaleString('es-CO')}</td>
-									<td class="px-6 py-4 font-mono">$ {p.valor_inscripcion_default.toLocaleString('es-CO')}</td>
+									<td class="px-6 py-4 font-mono"
+										>$ {p.valor_inscripcion_default.toLocaleString('es-CO')}</td
+									>
 									<td class="px-6 py-4 font-mono">{p.prefijo_recibos}</td>
 									<td class="px-6 py-4">
 										<Badge variant={p.activo ? 'success' : 'neutral'}>

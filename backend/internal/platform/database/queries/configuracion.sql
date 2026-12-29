@@ -12,7 +12,7 @@ SET nombre_comercial = $1,
     email_contacto = $5,
     texto_habeas_data = $6,
     texto_pie_recibo = $7
-WHERE id = $1;
+WHERE id = 1;
 
 -- name: UpdateLogoURL :exec
 UPDATE configuracion_negocio

@@ -54,14 +54,18 @@
 	<div class="min-h-screen bg-zinc-950 flex">
 		<!-- Sidebar -->
 		<aside class="w-64 bg-zinc-900 border-r border-zinc-800 flex flex-col">
-			<div class="p-6 border-b border-zinc-800 flex flex-col gap-2">
+			<div class="p-6 border-b border-zinc-800 flex flex-col items-center text-center">
 				{#if gymConfig.negocio?.logo_url}
-					<img src={gymConfig.negocio.logo_url} alt="Logo" class="h-10 w-auto object-contain" />
+					<img
+						src={gymConfig.negocio.logo_url}
+						alt="Logo"
+						class="w-20 h-20 object-cover rounded-xl shadow-md mx-auto bg-zinc-950 border border-zinc-800"
+					/>
 				{/if}
-				<h2 class="text-lg font-bold text-white truncate">
+				<h2 class="mt-3 text-base font-bold text-white leading-tight break-words px-2">
 					{gymConfig.negocio?.nombre_comercial ?? 'Apex Gym ERP'}
 				</h2>
-				<span class="text-xs text-indigo-400 uppercase font-mono tracking-wider">
+				<span class="mt-1 text-xs font-semibold tracking-wider text-indigo-400 uppercase">
 					{session.user?.rol_nombre}
 				</span>
 			</div>
