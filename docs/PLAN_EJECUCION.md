@@ -138,14 +138,14 @@
 ### [FEAT-02.4] Tableros de Inicio (Dashboards KPI por Rol)
 **Descripción:** Provee la pantalla inicial de aterrizaje dentro de `/app` personalizada con métricas clave y accesos rápidos según el rol que inicia sesión.
 
-- [ ] **[DB]**
-  - [ ] Crear `queries/dashboard.sql` consultando métricas resumidas del día (estado caja actual, socios activos/por vencer, productos con stock bajo).
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] Implementar endpoint `GET /api/v1/dashboard/resumen` devolviendo datos filtrados según el rol del JWT (`ADMIN`/`RECEPCION`, `CONTADOR`, `ENTRENADOR`, `SOCIO`).
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *UI/Views:* Pantalla `/app` (Home) con tarjetas KPI limpias (formato COP) y atajos rápidos según perfil.
-- [ ] **[Test & QA]**
-  - [ ] Verificar vía `curl` y navegador que cada uno de los 5 roles visualiza únicamente sus indicadores permitidos sin fuga de datos financieros al `ENTRENADOR` o `SOCIO`.
+- [x] **[DB]**
+  - [x] Crear `queries/dashboard.sql` consultando métricas resumidas del día (estado caja actual, socios activos/por vencer, productos con stock bajo).
+- [x] **[Backend - Monolito Modular]**
+  - [x] Implementar endpoint `GET /api/v1/dashboard/resumen` devolviendo datos filtrados según el rol del JWT (`ADMIN`/`RECEPCION`, `CONTADOR`, `ENTRENADOR`, `SOCIO`).
+- [x] **[Frontend - Svelte 5]**
+  - [x] *UI/Views:* Pantalla `/app` (Home) con tarjetas KPI limpias (formato COP) y atajos rápidos según perfil.
+- [x] **[Test & QA]**
+  - [x] Verificar vía `curl` y navegador que cada uno de los 5 roles visualiza únicamente sus indicadores permitidos sin fuga de datos financieros al `ENTRENADOR` o `SOCIO`.
 
 > **✅ Criterio de Aceptación (DoD - Épica 2):** Login dual/roles operativos en local, auditoría registrando el `usuario_id` real vía `SET LOCAL`, parámetros 100% editables sin código y Dashboards iniciales funcionando.
 

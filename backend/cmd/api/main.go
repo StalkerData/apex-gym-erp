@@ -16,6 +16,7 @@ import (
 
 	"github.com/apex-gym-erp/backend/internal/config"
 	"github.com/apex-gym-erp/backend/internal/modules/configuracion"
+	"github.com/apex-gym-erp/backend/internal/modules/informes"
 	"github.com/apex-gym-erp/backend/internal/modules/seguridad"
 	"github.com/apex-gym-erp/backend/internal/platform/database"
 	"github.com/apex-gym-erp/backend/internal/platform/database/sqlc"
@@ -62,6 +63,9 @@ func main() {
 
 	configSvc := configuracion.NewService(queries, pool, fileStorage)
 	configHandler := configuracion.NewHandler(configSvc)
+
+	informesSvc := informes.NewService(queries)
+	informesHandler := informes.NewHandler(informesSvc)
 
 	r := chi.NewRouter()
 	r.Use(chimw.RequestID)
@@ -114,6 +118,11 @@ func main() {
 				r.With(middleware.RequireRole("ADMIN")).Post("/negocio/logo", configHandler.UploadLogo)
 				r.With(middleware.RequireRole("ADMIN")).Post("/parametros", configHandler.UpsertParametro)
 			})
+		})
+
+		r.Route("/dashboard", func(r chi.Router) {
+			r.Use(middleware.RequireAuth(cfg.JWTSecret))
+			r.Get("/resumen", informesHandler.GetResumen)
 		})
 
 		r.Group(func(r chi.Router) {
