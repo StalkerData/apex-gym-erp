@@ -2,6 +2,11 @@ services:
   postgres:
     ports:
       - "5432:5432"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '1.0'
 
   backend:
     build:
@@ -35,6 +40,11 @@ services:
         condition: service_started
     networks:
       - apex_network
+    deploy:
+      resources:
+        limits:
+          memory: 1500M
+          cpus: '2.0'
 
   mailpit:
     image: axllent/mailpit:latest
@@ -47,6 +57,11 @@ services:
       - TZ=America/Bogota
     networks:
       - apex_network
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.5'
 
   pingap:
     image: vicanso/pingap:latest
@@ -64,3 +79,8 @@ services:
       - backend
     networks:
       - apex_network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.5'
