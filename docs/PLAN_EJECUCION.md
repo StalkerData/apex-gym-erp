@@ -156,14 +156,14 @@
 ### [FEAT-03.1] Disciplinas, Planes Combinados y Alzas Programadas
 **Descripción:** Administra áreas del gimnasio, arma planes simples o híbridos (múltiples disciplinas con detalle informativo de frecuencia) y programa aumentos futuros sin afectar el historial.
 
-- [ ] **[DB]**
-  - [ ] Crear `queries/catalogo.sql` para `disciplinas`, `planes`, `plan_disciplinas` y `planes_historial_precios`.
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] *Module (`catalogo`):* Endpoints `/disciplinas`, `/planes` (validando reglas de `PERIODO`, `SESIONES`, `PRUEBA`) y `/planes/{id}/precios-programados`.
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *UI/Views:* Gestión de disciplinas, constructor visual de planes/combos y modal de programación de alzas futuras.
-- [ ] **[Test & QA]**
-  - [ ] Tests unitarios/integración validando inmutabilidad de precios históricos y validación de modalidades (`PRUEBA` solo con precio `0`).
+- [x] **[DB]**
+  - [x] Crear `queries/catalogo.sql` para `disciplinas`, `planes`, `plan_disciplinas` y `planes_historial_precios`.
+- [x] **[Backend - Monolito Modular]**
+  - [x] *Module (`catalogo`):* Endpoints `/disciplinas`, `/planes` (validando reglas de `PERIODO`, `SESIONES`, `PRUEBA`) y `/planes/{id}/precios-programados`.
+- [x] **[Frontend - Svelte 5]**
+  - [x] *UI/Views:* Gestión de disciplinas, constructor visual de planes/combos y modal de programación de alzas futuras.
+- [x] **[Test & QA]**
+  - [x] Tests unitarios/integración validando inmutabilidad de precios históricos y validación de modalidades (`PRUEBA` solo con precio `0`).
 
 ### [FEAT-03.2] Gestión de Socios y Cumplimiento Ley 1581 (Habeas Data)
 **Descripción:** Registra socios presencialmente validando cédula única, aceptación obligatoria de tratamiento de datos, subida de foto y borrado lógico.

@@ -15,6 +15,7 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 
 	"github.com/apex-gym-erp/backend/internal/config"
+	"github.com/apex-gym-erp/backend/internal/modules/catalogo"
 	"github.com/apex-gym-erp/backend/internal/modules/configuracion"
 	"github.com/apex-gym-erp/backend/internal/modules/informes"
 	"github.com/apex-gym-erp/backend/internal/modules/seguridad"
@@ -63,6 +64,9 @@ func main() {
 
 	configSvc := configuracion.NewService(queries, pool, fileStorage)
 	configHandler := configuracion.NewHandler(configSvc)
+
+	catalogoSvc := catalogo.NewService(queries, pool)
+	catalogoHandler := catalogo.NewHandler(catalogoSvc)
 
 	informesSvc := informes.NewService(queries)
 	informesHandler := informes.NewHandler(informesSvc)
@@ -143,6 +147,21 @@ func main() {
 
 			// Auditoría
 			r.With(middleware.RequireRole("ADMIN")).Get("/auditoria", seguridadHandler.ListAuditLogs)
+
+			// Catálogo
+			r.Route("/disciplinas", func(r chi.Router) {
+				r.Get("/", catalogoHandler.ListDisciplinas)
+				r.With(middleware.RequireRole("ADMIN")).Post("/", catalogoHandler.CreateDisciplina)
+				r.With(middleware.RequireRole("ADMIN")).Patch("/{id}", catalogoHandler.UpdateDisciplina)
+			})
+
+			r.Route("/planes", func(r chi.Router) {
+				r.Get("/", catalogoHandler.ListPlanes)
+				r.With(middleware.RequireRole("ADMIN")).Post("/", catalogoHandler.CreatePlan)
+				r.With(middleware.RequireRole("ADMIN")).Patch("/{id}", catalogoHandler.UpdatePlan)
+				r.Get("/{id}/precios-programados", catalogoHandler.ListPriceHistory)
+				r.With(middleware.RequireRole("ADMIN")).Post("/{id}/precios-programados", catalogoHandler.SchedulePriceHike)
+			})
 		})
 	})
 
