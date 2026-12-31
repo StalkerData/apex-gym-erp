@@ -31,6 +31,7 @@
 		{ label: 'Configuración Maestra', href: '/app/configuracion', roles: ['ADMIN'] },
 		{ label: 'Gestión de Usuarios', href: '/app/usuarios', roles: ['ADMIN', 'RECEPCION'] },
 		{ label: 'Visor de Auditoría', href: '/app/auditoria', roles: ['ADMIN'] },
+		{ label: 'Catálogo & Planes', href: '/app/catalogo', roles: ['ADMIN', 'RECEPCION'] },
 		{ label: 'Socios & Clientes', href: '/app/clientes', roles: ['ADMIN', 'RECEPCION'] },
 		{ label: 'Suscripciones', href: '/app/suscripciones', roles: ['ADMIN', 'RECEPCION'] },
 		{ label: 'POS & Caja', href: '/app/pos', roles: ['ADMIN', 'RECEPCION'] },

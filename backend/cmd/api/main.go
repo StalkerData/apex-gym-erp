@@ -20,10 +20,12 @@ import (
 	"github.com/apex-gym-erp/backend/internal/modules/configuracion"
 	"github.com/apex-gym-erp/backend/internal/modules/informes"
 	"github.com/apex-gym-erp/backend/internal/modules/seguridad"
+	"github.com/apex-gym-erp/backend/internal/modules/suscripciones"
 	"github.com/apex-gym-erp/backend/internal/platform/database"
 	"github.com/apex-gym-erp/backend/internal/platform/database/sqlc"
 	"github.com/apex-gym-erp/backend/internal/platform/httputil"
 	"github.com/apex-gym-erp/backend/internal/platform/middleware"
+	"github.com/apex-gym-erp/backend/internal/platform/scheduler"
 	"github.com/apex-gym-erp/backend/internal/platform/storage"
 )
 
@@ -71,6 +73,17 @@ func main() {
 
 	clientesSvc := clientes.NewService(queries, pool, fileStorage)
 	clientesHandler := clientes.NewHandler(clientesSvc)
+
+	suscripcionesSvc := suscripciones.NewService(queries, pool)
+	suscripcionesHandler := suscripciones.NewHandler(suscripcionesSvc)
+
+	sched, err := scheduler.NewScheduler(pool)
+	if err != nil {
+		logger.Error("error_inicializando_scheduler", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
+	sched.Start()
+	defer sched.Stop()
 
 	informesSvc := informes.NewService(queries)
 	informesHandler := informes.NewHandler(informesSvc)
@@ -175,6 +188,15 @@ func main() {
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Patch("/{id}", clientesHandler.UpdateClient)
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Patch("/{id}/estado", clientesHandler.ToggleClientStatus)
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/{id}/foto", clientesHandler.UploadPhoto)
+			})
+
+			// Suscripciones
+			r.Route("/suscripciones", func(r chi.Router) {
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/", suscripcionesHandler.ListSuscripciones)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/", suscripcionesHandler.CreateSuscripcion)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/{id}", suscripcionesHandler.GetSuscripcionByID)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/{id}/renovar", suscripcionesHandler.RenovarSuscripcion)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Patch("/{id}/estado", suscripcionesHandler.UpdateEstado)
 			})
 		})
 	})

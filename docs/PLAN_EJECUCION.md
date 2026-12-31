@@ -168,27 +168,27 @@
 ### [FEAT-03.2] Gestión de Socios y Cumplimiento Ley 1581 (Habeas Data)
 **Descripción:** Registra socios presencialmente validando cédula única, aceptación obligatoria de tratamiento de datos, subida de foto y borrado lógico.
 
-- [ ] **[DB]**
-  - [ ] Crear `queries/clientes.sql` con búsqueda por cédula/nombre y filtros activos.
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] *Module (`clientes`):* CRUD `/clientes` exigiendo `habeas_data_aceptado_en`, validación de unicidad, subida de foto (`/foto`) con `FileStorage` y *Soft Delete*.
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *UI/Views:* Directorio y buscador instantáneo de socios, formulario con checkbox obligatorio de Ley 1581, captura/subida de foto y ficha de historial.
-- [ ] **[Test & QA]**
-  - [ ] `curl`: validar error `422` sin `habeas_data`, `409 Conflict` con cédula duplicada, y persistencia de la foto tras reiniciar contenedores.
+- [x] **[DB]**
+  - [x] Crear `queries/clientes.sql` con búsqueda por cédula/nombre y filtros activos.
+- [x] **[Backend - Monolito Modular]**
+  - [x] *Module (`clientes`):* CRUD `/clientes` exigiendo `habeas_data_aceptado_en`, validación de unicidad, subida de foto (`/foto`) con `FileStorage` y *Soft Delete*.
+- [x] **[Frontend - Svelte 5]**
+  - [x] *UI/Views:* Directorio y buscador instantáneo de socios, formulario con checkbox obligatorio de Ley 1581, captura/subida de foto y ficha de historial.
+- [x] **[Test & QA]**
+  - [x] `curl`: validar error `422` sin `habeas_data`, `409 Conflict` con cédula duplicada, y persistencia de la foto tras reiniciar contenedores.
 
 ### [FEAT-03.3] Suscripciones, Regla Febrero (`dia_corte`), Reingresos y Cron Diario
 **Descripción:** Conecta socios con planes cobrando inscripción opcional + mes por adelantado, aplica el algoritmo de corte real para febrero/bisiestos, soporta reingresos sin mora y automatiza vencimientos diarios.
 
-- [ ] **[DB]**
-  - [ ] Crear `queries/suscripciones.sql` integrando `calcular_fecha_vencimiento` y vistas de estado.
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] *Module (`suscripciones`):* Asignación inicial, `POST .../renovar`, lógica de **reingreso** (sin deuda retroactiva ni doble prueba gratis).
-  - [ ] *Platform (Scheduler):* Integrar **`robfig/cron/v3`** ejecutando cada medianoche (`00:01 America/Bogota`) la actualización automática de estados (`POR_VENCER`, `VENCIDA`) y la aplicación de alzas programadas (`00:05`).
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *UI/Views:* Panel de suscripciones, alertas de vencimiento, botones de asignar, renovar y reingreso.
-- [ ] **[Test & QA]**
-  - [ ] **Tests unitarios exhaustivos (`go test`):** Probar `dia_corte` en 28 feb, 29 feb bisiesto, 30 ene ➔ feb ➔ mar 30, 31 ene ➔ feb ➔ mar 31 ➔ abr 30, reingreso tras 2 meses vencido y bloqueo de 2da prueba gratis.
+- [x] **[DB]**
+  - [x] Crear `queries/suscripciones.sql` integrando `calcular_fecha_vencimiento` y vistas de estado.
+- [x] **[Backend - Monolito Modular]**
+  - [x] *Module (`suscripciones`):* Asignación inicial, `POST .../renovar`, lógica de **reingreso** (sin deuda retroactiva ni doble prueba gratis).
+  - [x] *Platform (Scheduler):* Integrar **`robfig/cron/v3`** ejecutando cada medianoche (`00:01 America/Bogota`) la actualización automática de estados (`POR_VENCER`, `VENCIDA`) y la aplicación de alzas programadas (`00:05`).
+- [x] **[Frontend - Svelte 5]**
+  - [x] *UI/Views:* Panel de suscripciones, alertas de vencimiento, botones de asignar, renovar y reingreso.
+- [x] **[Test & QA]**
+  - [x] **Tests unitarios exhaustivos (`go test`):** Probar `dia_corte` en 28 feb, 29 feb bisiesto, 30 ene ➔ feb ➔ mar 30, 31 ene ➔ feb ➔ mar 31 ➔ abr 30, reingreso tras 2 meses vencido y bloqueo de 2da prueba gratis.
 
 > **✅ Criterio de Aceptación (DoD - Épica 3):** Lógica de fechas calendario y reingresos probada al 100% con tests unitarios; job diario verificado en local cambiando estados y precios programados.
 
