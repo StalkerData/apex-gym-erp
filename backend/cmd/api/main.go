@@ -16,6 +16,7 @@ import (
 
 	"github.com/apex-gym-erp/backend/internal/config"
 	"github.com/apex-gym-erp/backend/internal/modules/catalogo"
+	"github.com/apex-gym-erp/backend/internal/modules/clientes"
 	"github.com/apex-gym-erp/backend/internal/modules/configuracion"
 	"github.com/apex-gym-erp/backend/internal/modules/informes"
 	"github.com/apex-gym-erp/backend/internal/modules/seguridad"
@@ -67,6 +68,9 @@ func main() {
 
 	catalogoSvc := catalogo.NewService(queries, pool)
 	catalogoHandler := catalogo.NewHandler(catalogoSvc)
+
+	clientesSvc := clientes.NewService(queries, pool, fileStorage)
+	clientesHandler := clientes.NewHandler(clientesSvc)
 
 	informesSvc := informes.NewService(queries)
 	informesHandler := informes.NewHandler(informesSvc)
@@ -161,6 +165,16 @@ func main() {
 				r.With(middleware.RequireRole("ADMIN")).Patch("/{id}", catalogoHandler.UpdatePlan)
 				r.Get("/{id}/precios-programados", catalogoHandler.ListPriceHistory)
 				r.With(middleware.RequireRole("ADMIN")).Post("/{id}/precios-programados", catalogoHandler.SchedulePriceHike)
+			})
+
+			// Clientes (Socios)
+			r.Route("/clientes", func(r chi.Router) {
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/", clientesHandler.ListClients)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/", clientesHandler.CreateClient)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/{id}", clientesHandler.GetClientByID)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Patch("/{id}", clientesHandler.UpdateClient)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Patch("/{id}/estado", clientesHandler.ToggleClientStatus)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/{id}/foto", clientesHandler.UploadPhoto)
 			})
 		})
 	})
