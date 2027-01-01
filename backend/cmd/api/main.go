@@ -19,6 +19,7 @@ import (
 	"github.com/apex-gym-erp/backend/internal/modules/clientes"
 	"github.com/apex-gym-erp/backend/internal/modules/configuracion"
 	"github.com/apex-gym-erp/backend/internal/modules/informes"
+	"github.com/apex-gym-erp/backend/internal/modules/inventario"
 	"github.com/apex-gym-erp/backend/internal/modules/seguridad"
 	"github.com/apex-gym-erp/backend/internal/modules/suscripciones"
 	"github.com/apex-gym-erp/backend/internal/platform/database"
@@ -87,6 +88,9 @@ func main() {
 
 	informesSvc := informes.NewService(queries)
 	informesHandler := informes.NewHandler(informesSvc)
+
+	inventarioSvc := inventario.NewService(queries, pool)
+	inventarioHandler := inventario.NewHandler(inventarioSvc)
 
 	r := chi.NewRouter()
 	r.Use(chimw.RequestID)
@@ -197,6 +201,23 @@ func main() {
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/{id}", suscripcionesHandler.GetSuscripcionByID)
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/{id}/renovar", suscripcionesHandler.RenovarSuscripcion)
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Patch("/{id}/estado", suscripcionesHandler.UpdateEstado)
+			})
+
+			// Inventario de Activos
+			r.Route("/inventario", func(r chi.Router) {
+				r.Get("/categorias-activos", inventarioHandler.ListCategoriasActivos)
+				r.With(middleware.RequireRole("ADMIN")).Post("/categorias-activos", inventarioHandler.CreateCategoriaActivo)
+
+				r.Get("/ubicaciones", inventarioHandler.ListUbicaciones)
+				r.With(middleware.RequireRole("ADMIN")).Post("/ubicaciones", inventarioHandler.CreateUbicacion)
+
+				r.Get("/activos", inventarioHandler.ListActivos)
+				r.With(middleware.RequireRole("ADMIN")).Post("/activos", inventarioHandler.CreateActivo)
+				r.Get("/activos/{id}", inventarioHandler.GetActivoByID)
+				r.With(middleware.RequireRole("ADMIN")).Patch("/activos/{id}", inventarioHandler.UpdateActivo)
+
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/activos/{id}/novedades", inventarioHandler.ListActivosNovedades)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/activos/{id}/novedades", inventarioHandler.CreateActivoNovedad)
 			})
 		})
 	})

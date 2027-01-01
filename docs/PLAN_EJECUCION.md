@@ -199,14 +199,14 @@
 ### [FEAT-04.1] Inventario de Activos Fijos del Gym y Bitácora de Novedades
 **Descripción:** Controla máquinas e implementos por categoría y ubicación física (independientes de disciplinas), manteniendo la cantidad actual limpia y trazando pérdidas, daños o conteos generales en su bitácora.
 
-- [ ] **[DB]**
-  - [ ] Crear `queries/activos.sql` para `categorias_activos`, `ubicaciones_gym`, `activos_equipos` y `activos_novedades`.
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] *Module (`inventario`):* Endpoints de categorías, ubicaciones, CRUD básico de activos y registro transaccional atómico de novedades (actualizando `cantidad` y guardando `cantidad_anterior`/`cantidad_nueva`).
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *UI/Views:* Vista de Inventario General de Activos (filtrable por ubicación/categoría) y modal de registro de novedades (compra, mantenimiento, daño, pérdida, inventario general).
-- [ ] **[Test & QA]**
-  - [ ] `curl`: registrar pérdida de 1 equipo sobre 5 ➔ verificar que `activos_equipos.cantidad = 4` y que `activos_novedades` no permite `UPDATE`/`DELETE`.
+- [x] **[DB]**
+  - [x] Crear `queries/activos.sql` para `categorias_activos`, `ubicaciones_gym`, `activos_equipos` y `activos_novedades`.
+- [x] **[Backend - Monolito Modular]**
+  - [x] *Module (`inventario`):* Endpoints de categorías, ubicaciones, CRUD básico de activos y registro transaccional atómico de novedades (actualizando `cantidad` y guardando `cantidad_anterior`/`cantidad_nueva`).
+- [x] **[Frontend - Svelte 5]**
+  - [x] *UI/Views:* Vista de Inventario General de Activos (filtrable por ubicación/categoría) y modal de registro de novedades (compra, mantenimiento, daño, pérdida, inventario general).
+- [x] **[Test & QA]**
+  - [x] `curl`: registrar pérdida de 1 equipo sobre 5 ➔ verificar que `activos_equipos.cantidad = 4` y que `activos_novedades` no permite `UPDATE`/`DELETE`.
 
 ### [FEAT-04.2] Inventario Comercial de Tienda (Productos y Movimientos)
 **Descripción:** Administra el catálogo vendible en mostrador (bebidas, suplementos, implementos, *Gis*) con costo, precio, stock mínimo y registro de compras, daños o robos.
