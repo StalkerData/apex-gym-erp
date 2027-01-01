@@ -68,3 +68,9 @@ JOIN usuarios u ON u.id = im.usuario_id
 WHERE im.producto_id = $1
 ORDER BY im.fecha DESC
 LIMIT sqlc.arg(limite) OFFSET sqlc.arg(desplazamiento);
+
+-- name: GetProductoForUpdate :one
+SELECT id, categoria_id, sku, nombre, descripcion, costo_compra, precio_venta, stock_actual, stock_minimo, activo
+FROM productos
+WHERE id = $1
+FOR UPDATE;

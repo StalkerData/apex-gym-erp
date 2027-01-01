@@ -30,3 +30,65 @@ type TransferenciaItem struct {
 	MetodoPagoNombre      string  `json:"metodo_pago_nombre"`
 	CajeroEmail           string  `json:"cajero_email"`
 }
+
+type MetodoPagoDTO struct {
+	ID                 int64  `json:"id"`
+	Codigo             string `json:"codigo"`
+	Nombre             string `json:"nombre"`
+	RequiereReferencia bool   `json:"requiere_referencia"`
+	EsOnline           bool   `json:"es_online"`
+	Activo             bool   `json:"activo"`
+}
+
+type CobroItemRequest struct {
+	TipoItem       string `json:"tipo_item" validate:"required,oneof=SUSCRIPCION INSCRIPCION PRODUCTO"`
+	ItemID         int64  `json:"item_id" validate:"required"`
+	Cantidad       int32  `json:"cantidad" validate:"required,min=1"`
+	PrecioUnitario *int64 `json:"precio_unitario"`
+}
+
+type CobroMostradorRequest struct {
+	ClienteID             *int64             `json:"cliente_id"`
+	MetodoPagoID          int64              `json:"metodo_pago_id" validate:"required"`
+	ReferenciaTransaccion *string            `json:"referencia_transaccion"`
+	Items                 []CobroItemRequest `json:"items" validate:"required,min=1,dive"`
+}
+
+type AnularPagoRequest struct {
+	MotivoAnulacion string `json:"motivo_anulacion" validate:"required,min=3"`
+}
+
+type PagoDetalleDTO struct {
+	ID                   int64   `json:"id"`
+	PagoID               int64   `json:"pago_id"`
+	SuscripcionID        *int64  `json:"suscripcion_id"`
+	ProductoID           *int64  `json:"producto_id"`
+	TipoItem             string  `json:"tipo_item"`
+	DescripcionHistorica string  `json:"descripcion_historica"`
+	Cantidad             int32   `json:"cantidad"`
+	PrecioUnitario       int64   `json:"precio_unitario"`
+	Subtotal             int64   `json:"subtotal"`
+}
+
+type PagoReciboDTO struct {
+	ID                     int64            `json:"id"`
+	ClienteID              *int64           `json:"cliente_id"`
+	CajaTurnoID            *int64           `json:"caja_turno_id"`
+	MetodoPagoID           int64            `json:"metodo_pago_id"`
+	RegistradoPorUsuarioID int64            `json:"registrado_por_usuario_id"`
+	AnuladoPorUsuarioID    *int64           `json:"anulado_por_usuario_id"`
+	NumeroConsecutivo      string           `json:"numero_consecutivo"`
+	ReferenciaTransaccion  *string          `json:"referencia_transaccion"`
+	MontoTotal             int64            `json:"monto_total"`
+	Estado                 string           `json:"estado"`
+	MotivoAnulacion        *string          `json:"motivo_anulacion"`
+	FechaPago              string           `json:"fecha_pago"`
+	FechaAnulacion         *string          `json:"fecha_anulacion"`
+	ClienteNombres         *string          `json:"cliente_nombres"`
+	ClienteApellidos       *string          `json:"cliente_apellidos"`
+	ClienteDocumento       *string          `json:"cliente_documento"`
+	MetodoPagoNombre       string           `json:"metodo_pago_nombre"`
+	RegistradoPorEmail     string           `json:"registrado_por_email"`
+	AnuladoPorEmail        *string          `json:"anulado_por_email"`
+	Detalles               []PagoDetalleDTO `json:"detalles"`
+}

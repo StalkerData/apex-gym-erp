@@ -245,6 +245,17 @@ func main() {
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/{id}/arqueo", pagosHandler.GetArqueo)
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/{id}/cierre", pagosHandler.CerrarCaja)
 			})
+
+			// Métodos de Pago
+			r.Get("/metodos-pago", pagosHandler.ListMetodosPago)
+
+			// Pagos y POS Mostrador
+			r.Route("/pagos", func(r chi.Router) {
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/", pagosHandler.CobroMostrador)
+				r.Get("/{id}", pagosHandler.GetPagoRecibo)
+				r.Get("/{id}/pdf", pagosHandler.GetPagoPDF)
+				r.With(middleware.RequireRole("ADMIN")).Post("/{id}/anular", pagosHandler.AnularPago)
+			})
 		})
 	})
 

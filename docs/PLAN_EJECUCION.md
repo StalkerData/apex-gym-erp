@@ -235,16 +235,16 @@
 ### [FEAT-04.4] Venta Rápida (POS Mostrador), Pagos Bre-B/Efectivo y PDF Opcional
 **Descripción:** Permite cobrar suscripciones y productos en mostrador en un solo paso sin carrito e-commerce, descontando stock concurrentemente, generando recibo PDF solo bajo demanda y permitiendo anulaciones auditadas.
 
-- [ ] **[DB]**
-  - [ ] Crear `queries/pagos.sql` con bloqueo por fila (`SELECT ... FOR UPDATE`) en `productos` para compras concurrentes.
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] *Platform (PDF):* Crear puerto `ReceiptGenerator` y adaptador con **`maroto` v2** (Go puro, layout limpio, enteros COP).
-  - [ ] *Module (`pagos`):* `POST /pagos` atómico (valida caja abierta, exige referencia en Bre-B/Nequi/Daviplata, descuenta stock, activa suscripción), `GET /pagos/{id}/pdf` bajo demanda y `POST /pagos/{id}/anular` (solo `ADMIN`).
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *UI/Views:* Pantalla ágil **Mostrador POS** (selección rápida de productos y/o suscripción, total en vivo, método de pago y botón opcional *"Descargar PDF"*).
-- [ ] **[Test & QA]**
-  - [ ] **Test de Concurrencia (`go test -race`):** 20 goroutines intentando comprar al tiempo el último producto (`stock_actual = 1`) ➔ exactamente 1 éxito, 19 `409 Conflict`, stock final = `0`.
-  - [ ] `curl`: cobro sin caja abierta (`409`), Bre-B sin referencia (`422`), anulación por `RECEPCION` (`403`), descarga PDF (`Content-Type: application/pdf`).
+- [x] **[DB]**
+  - [x] Crear `queries/pagos.sql` con bloqueo por fila (`SELECT ... FOR UPDATE`) en `productos` para compras concurrentes.
+- [x] **[Backend - Monolito Modular]**
+  - [x] *Platform (PDF):* Crear puerto `ReceiptGenerator` y adaptador con **`maroto` v2** (Go puro, layout limpio, enteros COP).
+  - [x] *Module (`pagos`):* `POST /pagos` atómico (valida caja abierta, exige referencia en Bre-B/Nequi/Daviplata, descuenta stock, activa suscripción), `GET /pagos/{id}/pdf` bajo demanda y `POST /pagos/{id}/anular` (solo `ADMIN`).
+- [x] **[Frontend - Svelte 5]**
+  - [x] *UI/Views:* Pantalla ágil **Mostrador POS** (selección rápida de productos y/o suscripción, total en vivo, método de pago y botón opcional *"Descargar PDF"*).
+- [x] **[Test & QA]**
+  - [x] **Test de Concurrencia (`go test -race`):** 20 goroutines intentando comprar al tiempo el último producto (`stock_actual = 1`) ➔ exactamente 1 éxito, 19 `409 Conflict`, stock final = `0`.
+  - [x] `curl`: cobro sin caja abierta (`409`), Bre-B sin referencia (`422`), anulación por `RECEPCION` (`403`), descarga PDF (`Content-Type: application/pdf`).
 
 ### [FEAT-04.5] Portal del Socio y Pagos Online con Wompi Sandbox (Webhook + Túnel + SSE)
 **Descripción:** Habilita el autogestor del `SOCIO` para revisar su plan/compras, cambiar de plan y pagar online con Wompi Sandbox recibiendo confirmación en tiempo real por SSE.

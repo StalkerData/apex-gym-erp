@@ -174,6 +174,31 @@ func (q *Queries) GetProductoByID(ctx context.Context, id int64) (GetProductoByI
 	return i, err
 }
 
+const getProductoForUpdate = `-- name: GetProductoForUpdate :one
+SELECT id, categoria_id, sku, nombre, descripcion, costo_compra, precio_venta, stock_actual, stock_minimo, activo
+FROM productos
+WHERE id = $1
+FOR UPDATE
+`
+
+func (q *Queries) GetProductoForUpdate(ctx context.Context, id int64) (Producto, error) {
+	row := q.db.QueryRow(ctx, getProductoForUpdate, id)
+	var i Producto
+	err := row.Scan(
+		&i.ID,
+		&i.CategoriaID,
+		&i.Sku,
+		&i.Nombre,
+		&i.Descripcion,
+		&i.CostoCompra,
+		&i.PrecioVenta,
+		&i.StockActual,
+		&i.StockMinimo,
+		&i.Activo,
+	)
+	return i, err
+}
+
 const listCategoriasProductos = `-- name: ListCategoriasProductos :many
 SELECT id, nombre, activo
 FROM categorias_productos
