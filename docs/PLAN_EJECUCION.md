@@ -223,14 +223,14 @@
 ### [FEAT-04.3] Control de Caja Diaria (Apertura, Arqueo y Cierre)
 **Descripción:** Exige apertura de turno con base en efectivo y calcula el arqueo diario detallando efectivo esperado y cada transferencia Bre-B/Nequi por número de referencia.
 
-- [ ] **[DB]**
-  - [ ] Crear `queries/cajas.sql` apoyado en la vista de Arqueo de Caja.
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] *Module (`pagos`):* `GET /cajas/actual`, `POST /cajas/apertura` (bloqueando 2 cajas abiertas simultáneas por el mismo turno/mostrador), `GET /cajas/{id}/arqueo` y `POST /cajas/{id}/cierre`.
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *UI/Views:* Pantalla de Apertura de Caja y pantalla de Arqueo/Cierre mostrando listado exacto de referencias de transferencia para conciliar contra el celular del dueño.
-- [ ] **[Test & QA]**
-  - [ ] `curl`: intentar abrir segunda caja estando una abierta (`409 Conflict`); verificar cálculo exacto de diferencia (sobrante/faltante) en enteros COP.
+- [x] **[DB]**
+  - [x] Crear `queries/cajas.sql` apoyado en la vista de Arqueo de Caja.
+- [x] **[Backend - Monolito Modular]**
+  - [x] *Module (`pagos`):* `GET /cajas/actual`, `POST /cajas/apertura` (bloqueando 2 cajas abiertas simultáneas por el mismo turno/mostrador), `GET /cajas/{id}/arqueo` y `POST /cajas/{id}/cierre`.
+- [x] **[Frontend - Svelte 5]**
+  - [x] *UI/Views:* Pantalla de Apertura de Caja y pantalla de Arqueo/Cierre mostrando listado exacto de referencias de transferencia para conciliar contra el celular del dueño.
+- [x] **[Test & QA]**
+  - [x] `curl`: intentar abrir segunda caja estando una abierta (`409 Conflict`); verificar cálculo exacto de diferencia (sobrante/faltante) en enteros COP.
 
 ### [FEAT-04.4] Venta Rápida (POS Mostrador), Pagos Bre-B/Efectivo y PDF Opcional
 **Descripción:** Permite cobrar suscripciones y productos en mostrador en un solo paso sin carrito e-commerce, descontando stock concurrentemente, generando recibo PDF solo bajo demanda y permitiendo anulaciones auditadas.

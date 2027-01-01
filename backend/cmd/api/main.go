@@ -20,6 +20,7 @@ import (
 	"github.com/apex-gym-erp/backend/internal/modules/configuracion"
 	"github.com/apex-gym-erp/backend/internal/modules/informes"
 	"github.com/apex-gym-erp/backend/internal/modules/inventario"
+	"github.com/apex-gym-erp/backend/internal/modules/pagos"
 	"github.com/apex-gym-erp/backend/internal/modules/seguridad"
 	"github.com/apex-gym-erp/backend/internal/modules/suscripciones"
 	"github.com/apex-gym-erp/backend/internal/platform/database"
@@ -91,6 +92,9 @@ func main() {
 
 	inventarioSvc := inventario.NewService(queries, pool)
 	inventarioHandler := inventario.NewHandler(inventarioSvc)
+
+	pagosSvc := pagos.NewService(queries, pool)
+	pagosHandler := pagos.NewHandler(pagosSvc)
 
 	r := chi.NewRouter()
 	r.Use(chimw.RequestID)
@@ -232,6 +236,14 @@ func main() {
 				// Movimientos de inventario (Tienda)
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/productos/{id}/movimientos", inventarioHandler.ListInventarioMovimientos)
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/productos/{id}/movimientos", inventarioHandler.CreateInventarioMovimiento)
+			})
+
+			// Control de Caja Diaria
+			r.Route("/cajas", func(r chi.Router) {
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/actual", pagosHandler.GetCajaActual)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/apertura", pagosHandler.AbrirCaja)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/{id}/arqueo", pagosHandler.GetArqueo)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/{id}/cierre", pagosHandler.CerrarCaja)
 			})
 		})
 	})
