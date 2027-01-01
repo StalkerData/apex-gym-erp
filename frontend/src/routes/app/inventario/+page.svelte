@@ -1,8 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { inventarioApi, type ActivoEquipoDTO, type CategoriaActivoDTO, type UbicacionGymDTO, type ActivoNovedadDTO } from '#lib/api/endpoints/inventario.api';
+	import {
+		inventarioApi,
+		type ActivoEquipoDTO,
+		type CategoriaActivoDTO,
+		type UbicacionGymDTO,
+		type ActivoNovedadDTO,
+		type ProductoDTO,
+		type CategoriaProductoDTO,
+		type InventarioMovimientoDTO
+	} from '#lib/api/endpoints/inventario.api';
 	import { session } from '#lib/state/session.svelte';
 	import { toastState } from '#lib/state/toast.svelte';
+	import { formatCOP } from '#lib/utils/formatters';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
@@ -10,16 +20,14 @@
 
 	let activeTab = $state<'activos' | 'tienda'>('activos');
 
+	// --- Activos State ---
 	let activos = $state<ActivoEquipoDTO[]>([]);
-	let categorias = $state<CategoriaActivoDTO[]>([]);
+	let categoriasActivos = $state<CategoriaActivoDTO[]>([]);
 	let ubicaciones = $state<UbicacionGymDTO[]>([]);
-	let loading = $state(true);
-
-	// Filters
+	let loadingActivos = $state(true);
 	let filterCategoriaID = $state<number | undefined>(undefined);
 	let filterUbicacionID = $state<number | undefined>(undefined);
 
-	// Activo Modal (Create/Edit)
 	let isActivoModalOpen = $state(false);
 	let editingActivo = $state<ActivoEquipoDTO | null>(null);
 	let formCodigo = $state('');
@@ -29,28 +37,63 @@
 	let formUbicacionID = $state<number>(0);
 	let formCantidad = $state<number>(1);
 
-	// Novedad Modal
 	let isNovedadModalOpen = $state(false);
 	let selectedActivoForNovedad = $state<ActivoEquipoDTO | null>(null);
 	let novTipo = $state<'INGRESO_COMPRA' | 'MANTENIMIENTO' | 'SALIDA_DANO' | 'SALIDA_PERDIDA' | 'BAJA' | 'INVENTARIO_GENERAL'>('SALIDA_DANO');
 	let novCantidad = $state<number>(1);
 	let novObservacion = $state('');
 
-	// Historial Modal
 	let isHistorialModalOpen = $state(false);
 	let selectedActivoForHistorial = $state<ActivoEquipoDTO | null>(null);
 	let historialNovedades = $state<ActivoNovedadDTO[]>([]);
 	let loadingHistorial = $state(false);
 
-	// Categoria / Ubicacion Quick Modals (ADMIN)
-	let isCatModalOpen = $state(false);
-	let newCatNombre = $state('');
+	let isCatActivoModalOpen = $state(false);
+	let newCatActivoNombre = $state('');
 	let isUbiModalOpen = $state(false);
-	let newUbiNombre = $state('');
+	let newUbiName = $state('');
 	let newUbiDesc = $state('');
 
-	async function loadAll() {
-		loading = true;
+	// --- Tienda State ---
+	let productos = $state<ProductoDTO[]>([]);
+	let categoriasProductos = $state<CategoriaProductoDTO[]>([]);
+	let loadingProductos = $state(true);
+	let filterProdCatID = $state<number | undefined>(undefined);
+	let filterBusqueda = $state('');
+	let soloStockCritico = $state(false);
+
+	let isProductoModalOpen = $state(false);
+	let editingProducto = $state<ProductoDTO | null>(null);
+	let prodSku = $state('');
+	let prodNombre = $state('');
+	let prodDesc = $state('');
+	let prodCatID = $state<number>(0);
+	let prodCosto = $state<number>(0);
+	let prodPrecio = $state<number>(0);
+	let prodStockActual = $state<number>(0);
+	let prodStockMinimo = $state<number>(5);
+	let prodActivo = $state(true);
+
+	let isMovimientoModalOpen = $state(false);
+	let selectedProductoForMovimiento = $state<ProductoDTO | null>(null);
+	let movTipo = $state<'ENTRADA_COMPRA' | 'SALIDA_DANO' | 'SALIDA_PERDIDA_ROBO' | 'VENCIMIENTO' | 'AJUSTE' | 'REVERSO'>('SALIDA_PERDIDA_ROBO');
+	let movCantidad = $state<number>(1);
+	let movObservacion = $state('');
+
+	let isProdMovHistorialModalOpen = $state(false);
+	let selectedProductoForHistorial = $state<ProductoDTO | null>(null);
+	let historialMovimientos = $state<InventarioMovimientoDTO[]>([]);
+	let loadingProdHistorial = $state(false);
+
+	let isCatProdModalOpen = $state(false);
+	let newCatProdNombre = $state('');
+
+	function isStockCritico(p: ProductoDTO): boolean {
+		return p.stock_actual <= p.stock_minimo;
+	}
+
+	async function loadActivosData() {
+		loadingActivos = true;
 		try {
 			const [cRes, uRes, aRes] = await Promise.all([
 				inventarioApi.listCategoriasActivos(),
@@ -60,22 +103,42 @@
 					ubicacion_id: filterUbicacionID
 				})
 			]);
-			categorias = cRes;
+			categoriasActivos = cRes;
 			ubicaciones = uRes;
 			activos = aRes;
 		} catch (err: any) {
-			toastState.error(err.message || 'Error al cargar inventario de activos');
+			toastState.error(err.message || 'Error al cargar activos');
 		} finally {
-			loading = false;
+			loadingActivos = false;
+		}
+	}
+
+	async function loadTiendaData() {
+		loadingProductos = true;
+		try {
+			const [cpRes, pRes] = await Promise.all([
+				inventarioApi.listCategoriasProductos(),
+				inventarioApi.listProductos({
+					categoria_id: filterProdCatID,
+					solo_stock_critico: soloStockCritico ? true : undefined,
+					busqueda: filterBusqueda || undefined
+				})
+			]);
+			categoriasProductos = cpRes;
+			productos = pRes;
+		} catch (err: any) {
+			toastState.error(err.message || 'Error al cargar tienda');
+		} finally {
+			loadingProductos = false;
 		}
 	}
 
 	onMount(() => {
-		loadAll();
+		loadActivosData();
+		loadTiendaData();
 	});
 
 	$effect(() => {
-		// Reload when filters change
 		if (activeTab === 'activos') {
 			inventarioApi.listActivos({
 				categoria_id: filterCategoriaID,
@@ -88,13 +151,27 @@
 		}
 	});
 
-	// Activo Actions
+	$effect(() => {
+		if (activeTab === 'tienda') {
+			inventarioApi.listProductos({
+				categoria_id: filterProdCatID,
+				solo_stock_critico: soloStockCritico ? true : undefined,
+				busqueda: filterBusqueda || undefined
+			}).then(res => {
+				productos = res;
+			}).catch(err => {
+				toastState.error(err.message || 'Error filtrando productos');
+			});
+		}
+	});
+
+	// --- Activos Actions ---
 	function openCreateActivo() {
 		editingActivo = null;
 		formCodigo = '';
 		formNombre = '';
 		formDesc = '';
-		formCategoriaID = categorias[0]?.id ?? 0;
+		formCategoriaID = categoriasActivos[0]?.id ?? 0;
 		formUbicacionID = ubicaciones[0]?.id ?? 0;
 		formCantidad = 1;
 		isActivoModalOpen = true;
@@ -122,7 +199,7 @@
 					nombre: formNombre,
 					descripcion: formDesc || undefined
 				});
-				toastState.success('Activo actualizado exitosamente');
+				toastState.success('Activo actualizado');
 			} else {
 				await inventarioApi.createActivo({
 					categoria_activo_id: Number(formCategoriaID),
@@ -132,16 +209,15 @@
 					descripcion: formDesc || undefined,
 					cantidad: Number(formCantidad)
 				});
-				toastState.success('Activo registrado exitosamente');
+				toastState.success('Activo registrado');
 			}
 			isActivoModalOpen = false;
-			await loadAll();
+			await loadActivosData();
 		} catch (err: any) {
 			toastState.error(err.message || 'Error al guardar activo');
 		}
 	}
 
-	// Novedad Actions
 	function openNovedadModal(a: ActivoEquipoDTO) {
 		selectedActivoForNovedad = a;
 		novTipo = 'SALIDA_DANO';
@@ -159,15 +235,14 @@
 				cantidad_afectada: Number(novCantidad),
 				observacion: novObservacion
 			});
-			toastState.success('Novedad registrada y stock actualizado');
+			toastState.success('Novedad registrada exitosamente');
 			isNovedadModalOpen = false;
-			await loadAll();
+			await loadActivosData();
 		} catch (err: any) {
 			toastState.error(err.message || 'Error al registrar novedad');
 		}
 	}
 
-	// Historial Actions
 	async function openHistorialModal(a: ActivoEquipoDTO) {
 		selectedActivoForHistorial = a;
 		isHistorialModalOpen = true;
@@ -181,15 +256,14 @@
 		}
 	}
 
-	// Quick Create Categoria / Ubicacion
-	async function handleCreateCategoria(e: Event) {
+	async function handleCreateCatActivo(e: Event) {
 		e.preventDefault();
 		try {
-			await inventarioApi.createCategoriaActivo({ nombre: newCatNombre });
+			await inventarioApi.createCategoriaActivo({ nombre: newCatActivoNombre });
 			toastState.success('Categoría creada');
-			newCatNombre = '';
-			isCatModalOpen = false;
-			categorias = await inventarioApi.listCategoriasActivos();
+			newCatActivoNombre = '';
+			isCatActivoModalOpen = false;
+			categoriasActivos = await inventarioApi.listCategoriasActivos();
 		} catch (err: any) {
 			toastState.error(err.message || 'Error creando categoría');
 		}
@@ -198,9 +272,9 @@
 	async function handleCreateUbicacion(e: Event) {
 		e.preventDefault();
 		try {
-			await inventarioApi.createUbicacion({ nombre: newUbicacionName, descripcion: newUbiDesc });
+			await inventarioApi.createUbicacion({ nombre: newUbiName, descripcion: newUbiDesc });
 			toastState.success('Ubicación creada');
-			newUbicacionName = '';
+			newUbiName = '';
 			newUbiDesc = '';
 			isUbiModalOpen = false;
 			ubicaciones = await inventarioApi.listUbicaciones();
@@ -209,22 +283,141 @@
 		}
 	}
 
-	let newUbicacionName = $state('');
+	// --- Tienda Actions ---
+	function openCreateProducto() {
+		editingProducto = null;
+		prodSku = '';
+		prodNombre = '';
+		prodDesc = '';
+		prodCatID = categoriasProductos[0]?.id ?? 0;
+		prodCosto = 0;
+		prodPrecio = 0;
+		prodStockActual = 0;
+		prodStockMinimo = 5;
+		prodActivo = true;
+		isProductoModalOpen = true;
+	}
+
+	function openEditProducto(p: ProductoDTO) {
+		editingProducto = p;
+		prodSku = p.sku ?? '';
+		prodNombre = p.nombre;
+		prodDesc = p.descripcion ?? '';
+		prodCatID = p.categoria_id;
+		prodCosto = p.costo_compra;
+		prodPrecio = p.precio_venta;
+		prodStockActual = p.stock_actual;
+		prodStockMinimo = p.stock_minimo;
+		prodActivo = p.activo;
+		isProductoModalOpen = true;
+	}
+
+	async function handleSaveProducto(e: Event) {
+		e.preventDefault();
+		try {
+			if (editingProducto) {
+				await inventarioApi.updateProducto(editingProducto.id, {
+					categoria_id: Number(prodCatID),
+					sku: prodSku || undefined,
+					nombre: prodNombre,
+					descripcion: prodDesc || undefined,
+					costo_compra: Number(prodCosto),
+					precio_venta: Number(prodPrecio),
+					stock_minimo: Number(prodStockMinimo),
+					activo: prodActivo
+				});
+				toastState.success('Producto actualizado exitosamente');
+			} else {
+				await inventarioApi.createProducto({
+					categoria_id: Number(prodCatID),
+					sku: prodSku || undefined,
+					nombre: prodNombre,
+					descripcion: prodDesc || undefined,
+					costo_compra: Number(prodCosto),
+					precio_venta: Number(prodPrecio),
+					stock_actual: Number(prodStockActual),
+					stock_minimo: Number(prodStockMinimo),
+					activo: prodActivo
+				});
+				toastState.success('Producto registrado exitosamente');
+			}
+			isProductoModalOpen = false;
+			await loadTiendaData();
+		} catch (err: any) {
+			toastState.error(err.message || 'Error al guardar producto');
+		}
+	}
+
+	function openMovimientoModal(p: ProductoDTO) {
+		selectedProductoForMovimiento = p;
+		movTipo = 'SALIDA_PERDIDA_ROBO';
+		movCantidad = 1;
+		movObservacion = '';
+		isMovimientoModalOpen = true;
+	}
+
+	async function handleSaveMovimiento(e: Event) {
+		e.preventDefault();
+		if (!selectedProductoForMovimiento) return;
+		try {
+			await inventarioApi.createInventarioMovimiento(selectedProductoForMovimiento.id, {
+				tipo_movimiento: movTipo,
+				cantidad: Number(movCantidad),
+				observacion: movObservacion || undefined
+			});
+			toastState.success('Movimiento registrado y stock actualizado');
+			isMovimientoModalOpen = false;
+			await loadTiendaData();
+		} catch (err: any) {
+			toastState.error(err.message || 'Error al registrar movimiento');
+		}
+	}
+
+	async function openProdHistorialModal(p: ProductoDTO) {
+		selectedProductoForHistorial = p;
+		isProdMovHistorialModalOpen = true;
+		loadingProdHistorial = true;
+		try {
+			historialMovimientos = await inventarioApi.listInventarioMovimientos(p.id);
+		} catch (err: any) {
+			toastState.error(err.message || 'Error al cargar historial de movimientos');
+		} finally {
+			loadingProdHistorial = false;
+		}
+	}
+
+	async function handleCreateCatProducto(e: Event) {
+		e.preventDefault();
+		try {
+			await inventarioApi.createCategoriaProducto({ nombre: newCatProdNombre });
+			toastState.success('Categoría de producto creada');
+			newCatProdNombre = '';
+			isCatProdModalOpen = false;
+			categoriasProductos = await inventarioApi.listCategoriasProductos();
+		} catch (err: any) {
+			toastState.error(err.message || 'Error creando categoría');
+		}
+	}
 </script>
 
 <div class="space-y-6">
-	<!-- Header & Tabs -->
+	<!-- Header & Global Actions -->
 	<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 		<div>
 			<h1 class="text-2xl font-bold text-gray-900 tracking-tight">Módulo de Inventario</h1>
-			<p class="text-sm text-gray-600">Control de equipos de entrenamiento, activos y tienda comercial.</p>
+			<p class="text-sm text-gray-600">Control de equipos de entrenamiento (Activos) y mostrador comercial (Tienda).</p>
 		</div>
 
 		{#if session.rol === 'ADMIN'}
-			<div class="flex items-center gap-2">
-				<Button variant="outline" onclick={() => isCatModalOpen = true}>+ Nueva Categoría</Button>
-				<Button variant="outline" onclick={() => isUbiModalOpen = true}>+ Nueva Ubicación</Button>
-				<Button variant="primary" onclick={openCreateActivo}>+ Nuevo Activo</Button>
+			<div class="flex flex-wrap items-center gap-2">
+				{#if activeTab === 'activos'}
+					<Button variant="outline" onclick={() => isCatActivoModalOpen = true}>+ Categoría Activo</Button>
+					<Button variant="outline" onclick={() => isUbiModalOpen = true}>+ Ubicación</Button>
+					<Button variant="primary" onclick={openCreateActivo}>+ Nuevo Activo</Button>
+				{:else}
+					<Button variant="outline" onclick={() => isCatProdModalOpen = true}>+ Categoría Producto</Button>
+					<Button variant="primary" onclick={openCreateProducto}>+ Nuevo Producto</Button>
+				{/if}
 			</div>
 		{/if}
 	</div>
@@ -244,32 +437,32 @@
 				class={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${activeTab === 'tienda' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
 				onclick={() => activeTab = 'tienda'}
 			>
-				Tienda Comercial (Próximamente)
+				Tienda / Productos Comercial
 			</button>
 		</nav>
 	</div>
 
 	{#if activeTab === 'activos'}
-		<!-- Filters Section -->
+		<!-- Activos Filters -->
 		<div class="bg-white p-4 rounded-xl shadow-xs border border-gray-200 flex flex-wrap items-center gap-4">
 			<div class="w-full sm:w-64">
-				<label for="filter-categoria" class="block text-xs font-medium text-gray-700 mb-1">Filtrar por Categoría</label>
+				<label for="filter-cat-activo" class="block text-xs font-medium text-gray-700 mb-1">Filtrar por Categoría</label>
 				<select
-					id="filter-categoria"
+					id="filter-cat-activo"
 					bind:value={filterCategoriaID}
 					class="w-full rounded-lg border-gray-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
 				>
 					<option value={undefined}>Todas las categorías</option>
-					{#each categorias as c}
+					{#each categoriasActivos as c}
 						<option value={c.id}>{c.nombre}</option>
 					{/each}
 				</select>
 			</div>
 
 			<div class="w-full sm:w-64">
-				<label for="filter-ubicacion" class="block text-xs font-medium text-gray-700 mb-1">Filtrar por Ubicación</label>
+				<label for="filter-ubi-gym" class="block text-xs font-medium text-gray-700 mb-1">Filtrar por Ubicación</label>
 				<select
-					id="filter-ubicacion"
+					id="filter-ubi-gym"
 					bind:value={filterUbicacionID}
 					class="w-full rounded-lg border-gray-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
 				>
@@ -281,12 +474,12 @@
 			</div>
 		</div>
 
-		<!-- Table of Assets -->
+		<!-- Activos Table -->
 		<div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
-			{#if loading}
+			{#if loadingActivos}
 				<div class="p-8 text-center text-gray-500 text-sm">Cargando activos del gimnasio...</div>
 			{:else if activos.length === 0}
-				<div class="p-8 text-center text-gray-500 text-sm">No se encontraron activos registrados con los filtros seleccionados.</div>
+				<div class="p-8 text-center text-gray-500 text-sm">No se encontraron activos registrados.</div>
 			{:else}
 				<div class="overflow-x-auto">
 					<table class="min-w-full divide-y divide-gray-200 text-left text-sm">
@@ -352,18 +545,116 @@
 			{/if}
 		</div>
 	{:else}
-		<!-- Tienda placeholder ([FEAT-04.2]) -->
-		<div class="bg-white rounded-xl shadow-xs border border-gray-200 p-12 text-center space-y-4">
-			<div class="text-4xl">🛍️</div>
-			<h2 class="text-lg font-bold text-gray-900">Módulo de Inventario Comercial (Tienda)</h2>
-			<p class="text-sm text-gray-600 max-w-md mx-auto">
-				Este módulo está preparado para la siguiente iteración ([FEAT-04.2]). Administrará productos de mostrador (bebidas, suplementos y accesorios) con control de stock crítico y movimientos comerciales.
-			</p>
+		<!-- Tienda / Productos Filters -->
+		<div class="bg-white p-4 rounded-xl shadow-xs border border-gray-200 flex flex-wrap items-center justify-between gap-4">
+			<div class="flex flex-wrap items-center gap-4 flex-1">
+				<div class="w-full sm:w-64">
+					<label for="filter-busqueda-prod" class="block text-xs font-medium text-gray-700 mb-1">Buscar por Nombre o SKU</label>
+					<Input id="filter-busqueda-prod" bind:value={filterBusqueda} placeholder="Ej. Creatina, BEB-01..." />
+				</div>
+				<div class="w-full sm:w-60">
+					<label for="filter-cat-prod" class="block text-xs font-medium text-gray-700 mb-1">Categoría de Producto</label>
+					<select
+						id="filter-cat-prod"
+						bind:value={filterProdCatID}
+						class="w-full rounded-lg border-gray-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+					>
+						<option value={undefined}>Todas las categorías</option>
+						{#each categoriasProductos as cp}
+							<option value={cp.id}>{cp.nombre}</option>
+						{/each}
+					</select>
+				</div>
+			</div>
+
+			<div class="flex items-center pt-5">
+				<label class="flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-700">
+					<input type="checkbox" bind:checked={soloStockCritico} class="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4" />
+					<span>Solo Stock Crítico ⚠️</span>
+				</label>
+			</div>
+		</div>
+
+		<!-- Tienda / Productos Table -->
+		<div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+			{#if loadingProductos}
+				<div class="p-8 text-center text-gray-500 text-sm">Cargando productos de tienda...</div>
+			{:else if productos.length === 0}
+				<div class="p-8 text-center text-gray-500 text-sm">No se encontraron productos registrados.</div>
+			{:else}
+				<div class="overflow-x-auto">
+					<table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+						<thead class="bg-gray-50 text-gray-700 font-semibold">
+							<tr>
+								<th class="py-3 px-4">SKU</th>
+								<th class="py-3 px-4">Nombre / Descripción</th>
+								<th class="py-3 px-4">Categoría</th>
+								<th class="py-3 px-4 text-right">Costo Compra</th>
+								<th class="py-3 px-4 text-right">Precio Venta</th>
+								<th class="py-3 px-4 text-center">Stock Actual</th>
+								<th class="py-3 px-4 text-right">Acciones</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-gray-200 bg-white">
+							{#each productos as p}
+								<tr class={`hover:bg-gray-50 transition-colors ${isStockCritico(p) ? 'bg-red-50/40' : ''}`}>
+									<td class="py-3 px-4 font-mono text-xs text-gray-600">{p.sku ?? 'S/SKU'}</td>
+									<td class="py-3 px-4">
+										<div class="font-medium text-gray-900">{p.nombre}</div>
+										{#if p.descripcion}
+											<div class="text-xs text-gray-500 truncate max-w-xs">{p.descripcion}</div>
+										{/if}
+									</td>
+									<td class="py-3 px-4 text-gray-700">{p.categoria_nombre ?? '-'}</td>
+									<td class="py-3 px-4 text-right font-mono text-gray-600">{formatCOP(p.costo_compra)}</td>
+									<td class="py-3 px-4 text-right font-mono font-semibold text-gray-900">{formatCOP(p.precio_venta)}</td>
+									<td class="py-3 px-4 text-center">
+										<div class="flex flex-col items-center gap-1">
+											<Badge variant={isStockCritico(p) ? 'danger' : 'success'}>
+												{p.stock_actual} unid.
+											</Badge>
+											<span class="text-[10px] text-gray-500">Mín: {p.stock_minimo}</span>
+										</div>
+									</td>
+									<td class="py-3 px-4 text-right space-x-2">
+										{#if session.rol === 'ADMIN' || session.rol === 'RECEPCION'}
+											<button
+												type="button"
+												class="text-indigo-600 hover:text-indigo-900 font-medium text-xs bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-md transition-colors"
+												onclick={() => openMovimientoModal(p)}
+											>
+												Registrar Movimiento
+											</button>
+										{/if}
+										<button
+											type="button"
+											class="text-gray-700 hover:text-gray-900 font-medium text-xs bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-md transition-colors"
+											onclick={() => openProdHistorialModal(p)}
+										>
+											Historial
+										</button>
+										{#if session.rol === 'ADMIN'}
+											<button
+												type="button"
+												class="text-amber-600 hover:text-amber-900 font-medium text-xs bg-amber-50 hover:bg-amber-100 px-2.5 py-1.5 rounded-md transition-colors"
+												onclick={() => openEditProducto(p)}
+											>
+												Editar
+											</button>
+										{/if}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>
 
-<!-- Modal Create / Edit Activo -->
+<!-- ================= Modals Activos ================= -->
+
 <Modal isOpen={isActivoModalOpen} title={editingActivo ? 'Editar Activo / Equipo' : 'Registrar Nuevo Activo'} onClose={() => isActivoModalOpen = false}>
 	<form onsubmit={handleSaveActivo} class="space-y-4">
 		<div>
@@ -392,7 +683,7 @@
 					required
 				>
 					<option value={0} disabled>Seleccione categoría</option>
-					{#each categorias as c}
+					{#each categoriasActivos as c}
 						<option value={c.id}>{c.nombre}</option>
 					{/each}
 				</select>
@@ -419,7 +710,7 @@
 				bind:value={formDesc}
 				rows="2"
 				class="w-full rounded-lg border-gray-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
-				placeholder="Detalles técnicos o marca..."
+				placeholder="Detalles técnicos..."
 			></textarea>
 		</div>
 		<div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
@@ -429,7 +720,6 @@
 	</form>
 </Modal>
 
-<!-- Modal Reportar Novedad -->
 <Modal isOpen={isNovedadModalOpen} title={`Reportar Novedad: ${selectedActivoForNovedad?.nombre ?? ''}`} onClose={() => isNovedadModalOpen = false}>
 	<form onsubmit={handleSaveNovedad} class="space-y-4">
 		<div>
@@ -464,7 +754,7 @@
 				bind:value={novObservacion}
 				rows="3"
 				class="w-full rounded-lg border-gray-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
-				placeholder="Describa el motivo del registro..."
+				placeholder="Describa el motivo..."
 				required
 			></textarea>
 		</div>
@@ -475,13 +765,12 @@
 	</form>
 </Modal>
 
-<!-- Modal Historial de Novedades -->
 <Modal isOpen={isHistorialModalOpen} title={`Historial de Novedades: ${selectedActivoForHistorial?.nombre ?? ''}`} onClose={() => isHistorialModalOpen = false}>
 	<div class="space-y-4 max-h-96 overflow-y-auto">
 		{#if loadingHistorial}
-			<div class="py-6 text-center text-sm text-gray-500">Cargando historial de bitácora...</div>
+			<div class="py-6 text-center text-sm text-gray-500">Cargando historial...</div>
 		{:else if historialNovedades.length === 0}
-			<div class="py-6 text-center text-sm text-gray-500">No hay novedades registradas para este activo.</div>
+			<div class="py-6 text-center text-sm text-gray-500">No hay novedades registradas.</div>
 		{:else}
 			<div class="space-y-3">
 				{#each historialNovedades as nov}
@@ -495,8 +784,7 @@
 						</div>
 						<div class="text-gray-600 italic">"{nov.observacion}"</div>
 						<div class="text-[11px] text-gray-500 pt-1 border-t border-gray-200 flex justify-between">
-							<span>Registrado por: {nov.usuario_email ?? 'Sistema'}</span>
-							<span>Ubicación: {nov.ubicacion_nombre ?? '-'}</span>
+							<span>Usuario: {nov.usuario_email ?? 'Sistema'}</span>
 						</div>
 					</div>
 				{/each}
@@ -505,40 +793,201 @@
 	</div>
 </Modal>
 
-<!-- Quick Modal Nueva Categoria -->
-<Modal isOpen={isCatModalOpen} title="Crear Categoría de Activos" onClose={() => isCatModalOpen = false}>
-	<form onsubmit={handleCreateCategoria} class="space-y-4">
+<Modal isOpen={isCatActivoModalOpen} title="Crear Categoría de Activos" onClose={() => isCatActivoModalOpen = false}>
+	<form onsubmit={handleCreateCatActivo} class="space-y-4">
 		<div>
-			<label for="cat-nombre" class="block text-xs font-medium text-gray-700 mb-1">Nombre de la Categoría *</label>
-			<Input id="cat-nombre" bind:value={newCatNombre} required placeholder="Ej. Máquinas de Fuerza" />
+			<label for="cat-act-nombre" class="block text-xs font-medium text-gray-700 mb-1">Nombre de la Categoría *</label>
+			<Input id="cat-act-nombre" bind:value={newCatActivoNombre} required placeholder="Ej. Máquinas de Fuerza" />
 		</div>
 		<div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
-			<Button variant="outline" type="button" onclick={() => isCatModalOpen = false}>Cancelar</Button>
+			<Button variant="outline" type="button" onclick={() => isCatActivoModalOpen = false}>Cancelar</Button>
 			<Button variant="primary" type="submit">Crear Categoría</Button>
 		</div>
 	</form>
 </Modal>
 
-<!-- Quick Modal Nueva Ubicacion -->
 <Modal isOpen={isUbiModalOpen} title="Crear Ubicación Física" onClose={() => isUbiModalOpen = false}>
 	<form onsubmit={handleCreateUbicacion} class="space-y-4">
 		<div>
-			<label for="ubi-nombre" class="block text-xs font-medium text-gray-700 mb-1">Nombre de la Ubicación *</label>
-			<Input id="ubi-nombre" bind:value={newUbicacionName} required placeholder="Ej. Zona Cardio Piso 2" />
+			<label for="ubi-gym-nombre" class="block text-xs font-medium text-gray-700 mb-1">Nombre de la Ubicación *</label>
+			<Input id="ubi-gym-nombre" bind:value={newUbiName} required placeholder="Ej. Zona Cardio Piso 2" />
 		</div>
 		<div>
-			<label for="ubi-desc" class="block text-xs font-medium text-gray-700 mb-1">Descripción</label>
+			<label for="ubi-gym-desc" class="block text-xs font-medium text-gray-700 mb-1">Descripción</label>
 			<textarea
-				id="ubi-desc"
+				id="ubi-gym-desc"
 				bind:value={newUbiDesc}
 				rows="2"
 				class="w-full rounded-lg border-gray-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
-				placeholder="Detalles de ubicación..."
+				placeholder="Detalles..."
 			></textarea>
 		</div>
 		<div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
 			<Button variant="outline" type="button" onclick={() => isUbiModalOpen = false}>Cancelar</Button>
 			<Button variant="primary" type="submit">Crear Ubicación</Button>
+		</div>
+	</form>
+</Modal>
+
+<!-- ================= Modals Tienda / Productos ================= -->
+
+<Modal isOpen={isProductoModalOpen} title={editingProducto ? 'Editar Producto Comercial' : 'Registrar Nuevo Producto'} onClose={() => isProductoModalOpen = false}>
+	<form onsubmit={handleSaveProducto} class="space-y-4">
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+			<div>
+				<label for="prod-sku" class="block text-xs font-medium text-gray-700 mb-1">SKU</label>
+				<Input id="prod-sku" bind:value={prodSku} placeholder="Ej. CRE-300G" />
+			</div>
+			<div>
+				<label for="prod-nombre" class="block text-xs font-medium text-gray-700 mb-1">Nombre del Producto *</label>
+				<Input id="prod-nombre" bind:value={prodNombre} required placeholder="Ej. Creatina Monohidratada 300g" />
+			</div>
+		</div>
+
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+			<div>
+				<label for="prod-categoria" class="block text-xs font-medium text-gray-700 mb-1">Categoría de Producto *</label>
+				<select
+					id="prod-categoria"
+					bind:value={prodCatID}
+					class="w-full rounded-lg border-gray-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+					required
+				>
+					<option value={0} disabled>Seleccione categoría</option>
+					{#each categoriasProductos as cp}
+						<option value={cp.id}>{cp.nombre}</option>
+					{/each}
+				</select>
+			</div>
+			{#if !editingProducto}
+				<div>
+					<label for="prod-stock-inicial" class="block text-xs font-medium text-gray-700 mb-1">Stock Inicial *</label>
+					<Input id="prod-stock-inicial" type="number" min="0" bind:value={prodStockActual} required />
+				</div>
+			{:else}
+				<div>
+					<label for="prod-stock-min" class="block text-xs font-medium text-gray-700 mb-1">Stock Mínimo Alerta *</label>
+					<Input id="prod-stock-min" type="number" min="0" bind:value={prodStockMinimo} required />
+				</div>
+			{/if}
+		</div>
+
+		<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+			<div>
+				<label for="prod-costo" class="block text-xs font-medium text-gray-700 mb-1">Costo Compra (COP) *</label>
+				<Input id="prod-costo" type="number" min="0" bind:value={prodCosto} required />
+			</div>
+			<div>
+				<label for="prod-precio" class="block text-xs font-medium text-gray-700 mb-1">Precio Venta (COP) *</label>
+				<Input id="prod-precio" type="number" min="0" bind:value={prodPrecio} required />
+			</div>
+			{#if !editingProducto}
+				<div>
+					<label for="prod-stock-min-new" class="block text-xs font-medium text-gray-700 mb-1">Stock Mínimo Alerta *</label>
+					<Input id="prod-stock-min-new" type="number" min="0" bind:value={prodStockMinimo} required />
+				</div>
+			{/if}
+		</div>
+
+		<div>
+			<label for="prod-desc" class="block text-xs font-medium text-gray-700 mb-1">Descripción</label>
+			<textarea
+				id="prod-desc"
+				bind:value={prodDesc}
+				rows="2"
+				class="w-full rounded-lg border-gray-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+				placeholder="Sabor, tamaño, porciones..."
+			></textarea>
+		</div>
+
+		<div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+			<Button variant="outline" type="button" onclick={() => isProductoModalOpen = false}>Cancelar</Button>
+			<Button variant="primary" type="submit">Guardar Producto</Button>
+		</div>
+	</form>
+</Modal>
+
+<Modal isOpen={isMovimientoModalOpen} title={`Registrar Movimiento: ${selectedProductoForMovimiento?.nombre ?? ''}`} onClose={() => isMovimientoModalOpen = false}>
+	<form onsubmit={handleSaveMovimiento} class="space-y-4">
+		<div>
+			<label for="mov-tipo" class="block text-xs font-medium text-gray-700 mb-1">Tipo de Movimiento *</label>
+			<select
+				id="mov-tipo"
+				bind:value={movTipo}
+				class="w-full rounded-lg border-gray-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+				required
+			>
+				<option value="ENTRADA_COMPRA">Entrada por Compra / Reabastecimiento (+)</option>
+				<option value="SALIDA_DANO">Salida por Daño (-)</option>
+				<option value="SALIDA_PERDIDA_ROBO">Salida por Robo / Merma (-)</option>
+				<option value="VENCIMIENTO">Salida por Vencimiento (-)</option>
+				<option value="AJUSTE">Ajuste de Inventario (-)</option>
+				<option value="REVERSO">Reverso / Corrección (+)</option>
+			</select>
+		</div>
+		<div>
+			<label for="mov-cantidad" class="block text-xs font-medium text-gray-700 mb-1">Cantidad *</label>
+			<Input id="mov-cantidad" type="number" min="1" bind:value={movCantidad} required />
+			{#if selectedProductoForMovimiento}
+				<p class="text-xs text-gray-500 mt-1">Stock actual en tienda: <strong>{selectedProductoForMovimiento.stock_actual}</strong> unidades.</p>
+			{/if}
+		</div>
+		<div>
+			<label for="mov-obs" class="block text-xs font-medium text-gray-700 mb-1">Observación</label>
+			<textarea
+				id="mov-obs"
+				bind:value={movObservacion}
+				rows="3"
+				class="w-full rounded-lg border-gray-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+				placeholder="Motivo del movimiento..."
+			></textarea>
+		</div>
+		<div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+			<Button variant="outline" type="button" onclick={() => isMovimientoModalOpen = false}>Cancelar</Button>
+			<Button variant="primary" type="submit">Registrar Movimiento</Button>
+		</div>
+	</form>
+</Modal>
+
+<Modal isOpen={isProdMovHistorialModalOpen} title={`Historial de Movimientos: ${selectedProductoForHistorial?.nombre ?? ''}`} onClose={() => isProdMovHistorialModalOpen = false}>
+	<div class="space-y-4 max-h-96 overflow-y-auto">
+		{#if loadingProdHistorial}
+			<div class="py-6 text-center text-sm text-gray-500">Cargando movimientos...</div>
+		{:else if historialMovimientos.length === 0}
+			<div class="py-6 text-center text-sm text-gray-500">No hay movimientos registrados para este producto.</div>
+		{:else}
+			<div class="space-y-3">
+				{#each historialMovimientos as mov}
+					<div class="bg-gray-50 p-3 rounded-lg border border-gray-200 text-xs space-y-1">
+						<div class="flex items-center justify-between font-semibold text-gray-900">
+							<span class="px-2 py-0.5 rounded text-[10px] bg-indigo-100 text-indigo-800">{mov.tipo_movimiento}</span>
+							<span class="text-gray-500">{new Date(mov.fecha).toLocaleString()}</span>
+						</div>
+						<div class="text-gray-700">
+							Cantidad: <strong>{mov.cantidad}</strong> | Stock anterior: {mov.stock_anterior} ➔ Nuevo stock: <strong>{mov.stock_nuevo}</strong>
+						</div>
+						{#if mov.observacion}
+							<div class="text-gray-600 italic">"{mov.observacion}"</div>
+						{/if}
+						<div class="text-[11px] text-gray-500 pt-1 border-t border-gray-200 flex justify-between">
+							<span>Usuario: {mov.usuario_email ?? 'Sistema'}</span>
+						</div>
+					</div>
+				{/each}
+			</div>
+		{/if}
+	</div>
+</Modal>
+
+<Modal isOpen={isCatProdModalOpen} title="Crear Categoría de Productos (Tienda)" onClose={() => isCatProdModalOpen = false}>
+	<form onsubmit={handleCreateCatProducto} class="space-y-4">
+		<div>
+			<label for="cat-prod-nombre" class="block text-xs font-medium text-gray-700 mb-1">Nombre de la Categoría *</label>
+			<Input id="cat-prod-nombre" bind:value={newCatProdNombre} required placeholder="Ej. Bebidas & Hidratación" />
+		</div>
+		<div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+			<Button variant="outline" type="button" onclick={() => isCatProdModalOpen = false}>Cancelar</Button>
+			<Button variant="primary" type="submit">Crear Categoría</Button>
 		</div>
 	</form>
 </Modal>

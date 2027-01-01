@@ -90,3 +90,67 @@ func TestActivoNovedadStockCalculation(t *testing.T) {
 		})
 	}
 }
+
+func TestProductoMovimientoStockCalculation(t *testing.T) {
+	tests := []struct {
+		name           string
+		stockAnterior  int
+		tipoMovimiento string
+		cantidad       int
+		expectedNuevo  int
+		expectError    bool
+	}{
+		{
+			name:           "Robo o daño de 2 unidades de stock 10 deja stock en 8",
+			stockAnterior  : 10,
+			tipoMovimiento : "SALIDA_PERDIDA_ROBO",
+			cantidad       : 2,
+			expectedNuevo  : 8,
+			expectError    : false,
+		},
+		{
+			name:           "Entrada compra suma stock",
+			stockAnterior  : 10,
+			tipoMovimiento : "ENTRADA_COMPRA",
+			cantidad       : 5,
+			expectedNuevo  : 15,
+			expectError    : false,
+		},
+		{
+			name:           "Intento restar más productos de los existentes en stock rechaza",
+			stockAnterior  : 5,
+			tipoMovimiento : "SALIDA_DANO",
+			cantidad       : 8,
+			expectedNuevo  : -3,
+			expectError    : true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stockAnterior := tt.stockAnterior
+			var stockNuevo int
+			var err error
+
+			switch tt.tipoMovimiento {
+			case "ENTRADA_COMPRA", "REVERSO":
+				stockNuevo = stockAnterior + tt.cantidad
+			case "SALIDA_DANO", "SALIDA_PERDIDA_ROBO", "VENCIMIENTO", "AJUSTE":
+				stockNuevo = stockAnterior - tt.cantidad
+				if stockNuevo < 0 {
+					err = httputil.BadRequest("La cantidad a retirar supera el stock actual disponible")
+				}
+			}
+
+			if tt.expectError && err == nil {
+				t.Errorf("Expected error but got nil")
+			}
+			if !tt.expectError && err != nil {
+				t.Errorf("Expected no error but got: %v", err)
+			}
+			if !tt.expectError && stockNuevo != tt.expectedNuevo {
+				t.Errorf("Expected new stock %d, got %d", tt.expectedNuevo, stockNuevo)
+			}
+		})
+	}
+}

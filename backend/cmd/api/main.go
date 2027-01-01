@@ -218,6 +218,20 @@ func main() {
 
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/activos/{id}/novedades", inventarioHandler.ListActivosNovedades)
 				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/activos/{id}/novedades", inventarioHandler.CreateActivoNovedad)
+
+				// Categorías de productos (Tienda)
+				r.Get("/categorias-productos", inventarioHandler.ListCategoriasProductos)
+				r.With(middleware.RequireRole("ADMIN")).Post("/categorias-productos", inventarioHandler.CreateCategoriaProducto)
+
+				// Productos (Tienda)
+				r.Get("/productos", inventarioHandler.ListProductos)
+				r.With(middleware.RequireRole("ADMIN")).Post("/productos", inventarioHandler.CreateProducto)
+				r.Get("/productos/{id}", inventarioHandler.GetProductoByID)
+				r.With(middleware.RequireRole("ADMIN")).Patch("/productos/{id}", inventarioHandler.UpdateProducto)
+
+				// Movimientos de inventario (Tienda)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Get("/productos/{id}/movimientos", inventarioHandler.ListInventarioMovimientos)
+				r.With(middleware.RequireRole("ADMIN", "RECEPCION")).Post("/productos/{id}/movimientos", inventarioHandler.CreateInventarioMovimiento)
 			})
 		})
 	})

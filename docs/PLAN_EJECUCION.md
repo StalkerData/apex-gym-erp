@@ -211,14 +211,14 @@
 ### [FEAT-04.2] Inventario Comercial de Tienda (Productos y Movimientos)
 **Descripción:** Administra el catálogo vendible en mostrador (bebidas, suplementos, implementos, *Gis*) con costo, precio, stock mínimo y registro de compras, daños o robos.
 
-- [ ] **[DB]**
-  - [ ] Crear `queries/productos.sql` para `categorias_productos`, `productos` e `inventario_movimientos`.
-- [ ] **[Backend - Monolito Modular]**
-  - [ ] *Module (`inventario`):* CRUD categorías/productos, filtro de stock crítico y registro de movimientos (`ENTRADA_COMPRA`, `SALIDA_DANO`, `SALIDA_PERDIDA_ROBO`, `VENCIMIENTO`, `AJUSTE`).
-- [ ] **[Frontend - Svelte 5]**
-  - [ ] *UI/Views:* Catálogo de tienda con indicadores de stock bajo y modal de entrada de mercancía / reporte de merma o robo.
-- [ ] **[Test & QA]**
-  - [ ] `curl`: registrar robo de 2 productos y verificar descuento exacto de `stock_actual` sin generar ingreso de caja.
+- [x] **[DB]**
+  - [x] Crear `queries/productos.sql` para `categorias_productos`, `productos` e `inventario_movimientos`.
+- [x] **[Backend - Monolito Modular]**
+  - [x] *Module (`inventario`):* CRUD categorías/productos, filtro de stock crítico y registro de movimientos (`ENTRADA_COMPRA`, `SALIDA_DANO`, `SALIDA_PERDIDA_ROBO`, `VENCIMIENTO`, `AJUSTE`).
+- [x] **[Frontend - Svelte 5]**
+  - [x] *UI/Views:* Catálogo de tienda con indicadores de stock bajo y modal de entrada de mercancía / reporte de merma o robo.
+- [x] **[Test & QA]**
+  - [x] `curl`: registrar robo de 2 productos y verificar descuento exacto de `stock_actual` sin generar ingreso de caja.
 
 ### [FEAT-04.3] Control de Caja Diaria (Apertura, Arqueo y Cierre)
 **Descripción:** Exige apertura de turno con base en efectivo y calcula el arqueo diario detallando efectivo esperado y cada transferencia Bre-B/Nequi por número de referencia.

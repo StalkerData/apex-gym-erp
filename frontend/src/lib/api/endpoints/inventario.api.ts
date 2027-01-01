@@ -41,6 +41,40 @@ export interface ActivoNovedadDTO {
 	ubicacion_nombre?: string;
 }
 
+export interface CategoriaProductoDTO {
+	id: number;
+	nombre: string;
+	activo: boolean;
+}
+
+export interface ProductoDTO {
+	id: number;
+	categoria_id: number;
+	sku?: string;
+	nombre: string;
+	descripcion?: string;
+	costo_compra: number;
+	precio_venta: number;
+	stock_actual: number;
+	stock_minimo: number;
+	activo: boolean;
+	categoria_nombre?: string;
+}
+
+export interface InventarioMovimientoDTO {
+	id: number;
+	producto_id: number;
+	pago_id?: number;
+	usuario_id: number;
+	tipo_movimiento: 'ENTRADA_COMPRA' | 'SALIDA_VENTA' | 'SALIDA_DANO' | 'SALIDA_PERDIDA_ROBO' | 'VENCIMIENTO' | 'AJUSTE' | 'REVERSO';
+	cantidad: number;
+	stock_anterior: number;
+	stock_nuevo: number;
+	observacion?: string;
+	fecha: string;
+	usuario_email?: string;
+}
+
 export const inventarioApi = {
 	listCategoriasActivos: async (soloActivas = false): Promise<CategoriaActivoDTO[]> => {
 		const q = soloActivas ? '?solo_activas=true' : '';
@@ -125,6 +159,90 @@ export const inventarioApi = {
 		}
 	): Promise<ActivoNovedadDTO> => {
 		return await client<ActivoNovedadDTO>(`/inventario/activos/${activoId}/novedades`, {
+			method: 'POST',
+			body: JSON.stringify(req)
+		});
+	},
+
+	// --- TIENDA ---
+	listCategoriasProductos: async (soloActivas = false): Promise<CategoriaProductoDTO[]> => {
+		const q = soloActivas ? '?solo_activas=true' : '';
+		return await client<CategoriaProductoDTO[]>(`/inventario/categorias-productos${q}`);
+	},
+
+	createCategoriaProducto: async (req: { nombre: string; activo?: boolean }): Promise<CategoriaProductoDTO> => {
+		return await client<CategoriaProductoDTO>('/inventario/categorias-productos', {
+			method: 'POST',
+			body: JSON.stringify(req)
+		});
+	},
+
+	listProductos: async (params?: { categoria_id?: number; solo_stock_critico?: boolean; busqueda?: string }): Promise<ProductoDTO[]> => {
+		const searchParams = new URLSearchParams();
+		if (params?.categoria_id) searchParams.set('categoria_id', params.categoria_id.toString());
+		if (params?.solo_stock_critico) searchParams.set('solo_stock_critico', 'true');
+		if (params?.busqueda) searchParams.set('busqueda', params.busqueda);
+		const q = searchParams.toString() ? `?${searchParams.toString()}` : '';
+		return await client<ProductoDTO[]>(`/inventario/productos${q}`);
+	},
+
+	getProductoByID: async (id: number): Promise<ProductoDTO> => {
+		return await client<ProductoDTO>(`/inventario/productos/${id}`);
+	},
+
+	createProducto: async (req: {
+		categoria_id: number;
+		sku?: string;
+		nombre: string;
+		descripcion?: string;
+		costo_compra: number;
+		precio_venta: number;
+		stock_actual: number;
+		stock_minimo: number;
+		activo?: boolean;
+	}): Promise<ProductoDTO> => {
+		return await client<ProductoDTO>('/inventario/productos', {
+			method: 'POST',
+			body: JSON.stringify(req)
+		});
+	},
+
+	updateProducto: async (
+		id: number,
+		req: {
+			categoria_id: number;
+			sku?: string;
+			nombre: string;
+			descripcion?: string;
+			costo_compra: number;
+			precio_venta: number;
+			stock_minimo: number;
+			activo?: boolean;
+		}
+	): Promise<void> => {
+		await client(`/inventario/productos/${id}`, {
+			method: 'PATCH',
+			body: JSON.stringify(req)
+		});
+	},
+
+	listInventarioMovimientos: async (productoId: number, params?: { limite?: number; desplazamiento?: number }): Promise<InventarioMovimientoDTO[]> => {
+		const searchParams = new URLSearchParams();
+		if (params?.limite) searchParams.set('limite', params.limite.toString());
+		if (params?.desplazamiento) searchParams.set('desplazamiento', params.desplazamiento.toString());
+		const q = searchParams.toString() ? `?${searchParams.toString()}` : '';
+		return await client<InventarioMovimientoDTO[]>(`/inventario/productos/${productoId}/movimientos${q}`);
+	},
+
+	createInventarioMovimiento: async (
+		productoId: number,
+		req: {
+			tipo_movimiento: string;
+			cantidad: number;
+			observacion?: string;
+		}
+	): Promise<InventarioMovimientoDTO> => {
+		return await client<InventarioMovimientoDTO>(`/inventario/productos/${productoId}/movimientos`, {
 			method: 'POST',
 			body: JSON.stringify(req)
 		});
